@@ -33,7 +33,8 @@ export class DateSuggest extends EditorSuggest<DateSuggestion> {
 
     if (lastTrigger === -1) return null;
 
-    if (lastTrigger > 0 && !/[\s([{"']/.test(line[lastTrigger - 1])) {
+    // Skip triggers inside an email address such as alice@example.com
+    if (lastTrigger > 0 && /[A-Za-z0-9._%+-]/.test(line[lastTrigger - 1])) {
       return null;
     }
 
@@ -50,6 +51,12 @@ export class DateSuggest extends EditorSuggest<DateSuggestion> {
   getSuggestions(context: EditorSuggestContext): DateSuggestion[] {
     const result = this.parser.parse(context.query);
     if (!result) return [];
+
+    // Accepting a suggestion replaces the whole query, so the query must be only a date.
+    // Otherwise "@bob went home tomorrow" would lose "bob went home".
+    const before = context.query.slice(0, result.index).trim();
+    const after = context.query.slice(result.index + result.text.length).trim();
+    if (after || (before && before.toLowerCase() !== 'the')) return [];
 
     const m = (window as any).moment(result.date);
     const formatted = m.format(this.settings.nlp.dateFormat);

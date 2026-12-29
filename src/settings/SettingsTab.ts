@@ -303,7 +303,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
         frag.appendText('Format for filenames. Examples: ');
         frag.createEl('code').appendText('YYYY-MM-DD');
         frag.appendText(' (daily), ');
-        frag.createEl('code').appendText('gggg-[W]WW');
+        frag.createEl('code').appendText('GGGG-[W]WW');
         frag.appendText(' (weekly), ');
         frag.createEl('code').appendText('YYYY-MM');
         frag.appendText(' (monthly).');

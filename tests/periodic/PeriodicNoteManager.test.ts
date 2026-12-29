@@ -468,4 +468,34 @@ describe('PeriodicNoteManager', () => {
     await manager.openPeriodicNote(date, journal);
     expect(vault.getContent('Journal/Daily/2026-03-24.md')).toBe(contentAfterCreate);
   });
+
+  test('concurrent opens in flat and folder-note mode share one note', async () => {
+    const { vault, manager } = createHarness(
+      {
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      },
+      { createDelayMs: 25, createFolderDelayMs: 10 }
+    );
+    const date = moment('2026-03-24', 'YYYY-MM-DD', true);
+    const [flat, folderNote] = await Promise.all([
+      manager.openPeriodicNote(date, makeJournal({ folderNoteMode: false })),
+      manager.openPeriodicNote(date, makeJournal({ folderNoteMode: true })),
+    ]);
+    expect(folderNote).toBe(flat);
+    expect(vault.createCalls.filter((c) => c.path.endsWith('2026-03-24.md'))).toHaveLength(1);
+  });
+
+  test('keeps an ID that the template already sets', async () => {
+    const { vault, manager } = createHarness({
+      folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+      identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: true, noteUuidProperty: 'dnngId' },
+    });
+    vault.seedFile('Templates/Daily.md', '---\ndnngId: from-template\n---\n');
+    await manager.openPeriodicNote(
+      moment('2026-03-24', 'YYYY-MM-DD', true),
+      makeJournal({ templatePath: 'Templates/Daily.md' })
+    );
+    expect(vault.getContent('Journal/Daily/2026-03-24.md')).toContain('dnngId: from-template');
+  });
 });
