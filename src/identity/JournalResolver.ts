@@ -107,7 +107,7 @@ export class JournalResolver {
         const file = this.app.vault.getAbstractFileByPath(currentUserPath);
         if (file instanceof TFile) {
           const prefs = this.personNoteService.getPreferences(file);
-          folder = folder.replace(/\{\{person\}\}/g, prefs.displayName);
+          folder = folder.replace(/\{\{person\}\}/g, () => prefs.displayName);
         } else {
           this.debug.warn('JournalResolver', `Person note file not found: ${currentUserPath}`);
         }

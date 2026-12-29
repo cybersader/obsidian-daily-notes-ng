@@ -19,6 +19,10 @@ function resolve<T>(journalValue: T | undefined, globalValue: T): T {
  * All behavior settings are resolved per-journal: journal override ?? global default.
  */
 export class PeriodicNoteManager {
+  private inFlightOpens = new Map<string, Promise<TFile | null>>();
+  private inFlightFolders = new Map<string, Promise<void>>();
+  private inFlightBaseMocs = new Map<string, Promise<void>>();
+
   constructor(
     private app: App,
     private settings: DailyNotesNGSettings,
@@ -40,7 +44,30 @@ export class PeriodicNoteManager {
     const filename = date.format(journal.format);
     const useFolderNotes = resolve(journal.folderNoteMode, this.settings.folderNotes.enabled);
     const path = this.resolveNotePath(folder, filename, useFolderNotes);
+    const alternatePath = this.resolveNotePath(folder, filename, !useFolderNotes);
 
+    const pending = this.inFlightOpens.get(path) ?? this.inFlightOpens.get(alternatePath);
+    if (pending) {
+      return pending;
+    }
+
+    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path);
+    this.inFlightOpens.set(path, task);
+    try {
+      return await task;
+    } finally {
+      this.inFlightOpens.delete(path);
+    }
+  }
+
+  private async openPeriodicNoteImpl(
+    date: moment.Moment,
+    journal: JournalDefinition,
+    folder: string,
+    filename: string,
+    useFolderNotes: boolean,
+    path: string
+  ): Promise<TFile | null> {
     await this.debug.log('PeriodicNoteManager', 'openPeriodicNote called', {
       journal: journal.name,
       scope: journal.scope,
@@ -214,22 +241,55 @@ export class PeriodicNoteManager {
 
     if (this.app.vault.getAbstractFileByPath(basePath)) return;
 
-    const template = this.settings.folderNotes.baseMocTemplate || DEFAULT_BASE_MOC_TEMPLATE;
-    await this.app.vault.create(basePath, template);
+    const pending = this.inFlightBaseMocs.get(basePath);
+    if (pending) {
+      await pending;
+      return;
+    }
 
-    await this.debug.log('Created .base MOC', { basePath });
+    const template = this.settings.folderNotes.baseMocTemplate || DEFAULT_BASE_MOC_TEMPLATE;
+    const task = (async () => {
+      if (this.app.vault.getAbstractFileByPath(basePath)) return;
+      await this.app.vault.create(basePath, template);
+      await this.debug.log('Created .base MOC', { basePath });
+    })();
+
+    this.inFlightBaseMocs.set(basePath, task);
+    try {
+      await task;
+    } finally {
+      this.inFlightBaseMocs.delete(basePath);
+    }
   }
 
   private async ensureFolderExists(folderPath: string): Promise<void> {
     const normalized = normalizePath(folderPath);
-    if (this.app.vault.getAbstractFileByPath(normalized)) return;
+    if (!normalized || this.app.vault.getAbstractFileByPath(normalized)) return;
 
     const parts = normalized.split('/');
     let current = '';
     for (const part of parts) {
       current = current ? `${current}/${part}` : part;
-      if (!this.app.vault.getAbstractFileByPath(current)) {
-        await this.app.vault.createFolder(current);
+      if (this.app.vault.getAbstractFileByPath(current)) continue;
+
+      const pending = this.inFlightFolders.get(current);
+      if (pending) {
+        await pending;
+        continue;
+      }
+
+      const target = current;
+      const task = (async () => {
+        if (!this.app.vault.getAbstractFileByPath(target)) {
+          await this.app.vault.createFolder(target);
+        }
+      })();
+
+      this.inFlightFolders.set(target, task);
+      try {
+        await task;
+      } finally {
+        this.inFlightFolders.delete(target);
       }
     }
   }
