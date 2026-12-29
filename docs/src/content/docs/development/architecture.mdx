@@ -1,6 +1,6 @@
 ---
 title: Architecture
-description: System architecture and module design of Daily Notes NG
+description: System architecture, module status, and storage layers of Daily Notes NG
 sidebar:
   order: 2
 ---
@@ -13,28 +13,45 @@ graph TD
     Journals["settings.journals: JournalDefinition[]<br/>name, periodicity, folder, template, scope, owner"]
 
     Plugin --> Journals
-    Plugin --> PM["PeriodicNoteManager<br/>Creates/opens notes per journal"]
-    Plugin --> CV["CalendarView<br/>Month grid sidebar"]
-    Plugin --> Nav["NavigationCommands<br/>Journal picker when multiple match"]
+    Plugin --> PM["PeriodicNoteManager<br/>Creates and opens notes per journal"]
+    Plugin --> Nav["NavigationCommands<br/>11 commands and journal picker"]
     PM --> JR["JournalResolver<br/>Filters journals by scope for current device/user"]
     JR --> DIM["DeviceIdentityManager"]
     JR --> PNS["PersonNoteService"]
     JR --> UR["UserRegistry<br/>device-to-user mapping"]
     JR --> GR["GroupRegistry<br/>group members"]
-    Plugin --> TE["TemplateEngine<br/>built-in vars"]
+    Plugin --> TE["TemplateEngine<br/>built-in variables"]
     Plugin --> TB["TemplaterBridge<br/>delegates when trigger is on"]
-    Plugin --> TR["TodoRollover"]
-    Plugin --> FT["FrontmatterDateTracker"]
     Plugin --> DS["DateSuggest<br/>EditorSuggest"]
+    Plugin --> CV["CalendarView<br/>(placeholder, planned)"]
+    Plugin --> TR["TodoRollover<br/>(stub, planned)"]
+    Plugin --> FT["FrontmatterDateTracker<br/>(stub, planned)"]
 
     style Plugin fill:#7c3aed,color:#fff
     style Journals fill:#2d1854,color:#c4b5fd
     style JR fill:#5b21b6,color:#fff
 ```
 
+## Module status
+
+Some modules in `src/` are placeholders or not wired into `src/main.ts` yet:
+
+| Module | File | Status |
+|--------|------|--------|
+| Periodic notes and `.base` MOC | `src/periodic/PeriodicNoteManager.ts` | Works today |
+| Navigation commands and picker | `src/navigation/NavigationCommands.ts` | Works today |
+| Identity and journal resolution | `src/identity/JournalResolver.ts`, `UserRegistry.ts`, `GroupRegistry.ts`, `NoteUuidService.ts` | Works today (`PersonNoteService` parses `periodic` and `timezone`, which are unused; `DevicePreferences` is instantiated but unused) |
+| Templates and Templater bridge | `src/templates/TemplateEngine.ts`, `TemplaterBridge.ts` | Works today |
+| Natural language date suggest | `src/nlp/DateParser.ts`, `DateSuggest.ts` | Works today |
+| Calendar sidebar | `src/calendar/*` | Planned, not built yet (`CalendarView` renders `"Calendar view - coming soon"`) |
+| Todo rollover | `src/rollover/*` | Planned, not built yet (`TodoRollover` is never invoked and is a stub) |
+| Frontmatter date tracking | `src/frontmatter/FrontmatterDateTracker.ts` | Planned, not built yet (hooks events when enabled, but handlers only log) |
+| Periodic Notes import and compat | `src/compat/*` | Planned, not built yet (not imported or wired in `src/main.ts`) |
+| Breadcrumbs and status bar date | `src/navigation/BreadcrumbRenderer.ts`, `src/ui/StatusBar.ts` | Planned, not built yet (not imported or registered in `src/main.ts`) |
+
 ## Data flow: creating a periodic note
 
-When a user triggers "Open today's daily note":
+When a user triggers **Open today's daily note**:
 
 ```mermaid
 sequenceDiagram
@@ -99,21 +116,21 @@ flowchart TD
 
 | Layer | Where | Synced? | Contains |
 |-------|-------|---------|----------|
-| **localStorage** | Browser | No | Device ID, device preferences |
-| **Plugin settings** | `data.json` | Yes | Journal definitions, device-to-user mappings, all config |
-| **Person note frontmatter** | `People/Alice.md` | Yes | Person preferences, timezone |
-| **Group note frontmatter** | `People/Dev Team.md` | Yes | Group membership list |
-| **Note frontmatter** | Any `.md` file | Yes | Note UUID, creator, dates |
-| **`.base` MOC** | Journal folder | Yes | Portable Bases query for folder contents |
+| **localStorage** | Browser | No | Device ID (`daily-notes-ng-device-id`). `DevicePreferences` (`daily-notes-ng-device-prefs`) exists in code but is not read or exposed in Settings yet. |
+| **Plugin settings** | `data.json` | Yes | Journal definitions, device-to-user mappings, and all plugin configuration |
+| **Person note frontmatter** | `People/Alice.md` | Yes | `type` and `title` (used today); `timezone` and `periodic` (parsed by `PersonNoteService`, not used yet) |
+| **Group note frontmatter** | `People/Dev Team.md` | Yes | `type` and `members` wikilink list |
+| **Note frontmatter** | Periodic `.md` files | Yes | Note UUID (`dnngId`) and creator list (written today); automatic created/modified dates are planned and not built yet |
+| **`.base` MOC** | Journal folder | Yes | Portable Obsidian Bases query for notes in that journal folder |
 
 ## Key design decisions
 
-**Why named journals instead of one-per-periodicity?** Users need multiple daily journals (personal, work, team). The old model forced everything into one folder. Named journals let each context have its own destination.
+**Why named journals instead of one folder per periodicity?** Many workflows need multiple daily journals (such as personal notes, a work standup, and a team bulletin). Named journals give each context its own folder, date format, template, and scope.
 
-**Why scope-based visibility?** In a shared vault, Alice shouldn't see Bob's personal journal in her command palette. Scopes ensure each device only shows relevant journals.
+**Why scope-based visibility?** In a shared vault, Alice should not see Bob's personal journal in her journal picker. Scopes ensure each registered device sees only the journals relevant to that user.
 
-**Why `{{person}}` interpolation?** For the common case where journals share the same structure per person. `Journal/{{person}}/Daily` avoids duplicating journal definitions for each user.
+**Why `{{person}}` interpolation?** When everyone in a vault shares the same folder structure, `Journal/{{person}}/Daily` avoids duplicating journal definitions for each person.
 
-**Why auto-migration?** Users upgrading from the old per-periodicity config shouldn't lose their settings. The migration converts each enabled periodicity to a global journal.
+**Why automatic settings migration?** Users upgrading from an earlier Daily Notes NG version that stored `settings.periodic` should not lose their setup. On first load, `loadSettings()` converts the old schema into `journals[]`.
 
-**Why a journal picker instead of per-journal commands?** Dynamically registering a command for each journal would clutter the command palette. The picker appears only when disambiguation is needed.
+**Why a journal picker instead of per-journal commands?** Dynamically registering a command for every journal would clutter the Command Palette. The picker appears only when more than one enabled journal matches the requested periodicity.

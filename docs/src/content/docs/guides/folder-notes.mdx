@@ -5,23 +5,27 @@ sidebar:
   order: 3
 ---
 
-Daily Notes NG integrates with [LostPaul's Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) plugin to create periodic notes that act as folders — allowing attachments, sub-notes, and related files to nest directly under each note.
+Daily Notes NG works with [LostPaul's Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) plugin so each periodic note can live inside its own subfolder alongside its attachments, sub-notes, and related files.
+
+:::note[Feature status]
+Folder-note mode, fallback lookup between flat and folder-note layouts, and per-journal `.base` index files work today. Automatically generating person-level parent `.base` files (such as `Journal/Alice Smith/Alice Smith.base`) and editing the default `.base` template in Settings are **planned and not built yet**.
+:::
 
 ## Why folder notes?
 
-Without folder notes, attachments for a daily note go to a global attachments folder:
+Without folder-note mode, attachments for a daily note typically go into a shared vault attachments folder:
 
 ```
 Journal/Daily/
 ├── 2026-03-24.md
 ├── 2026-03-25.md
 _attachments/
-├── screenshot-20260324.png    ← Which note does this belong to?
+├── screenshot-20260324.png    ← Not grouped with the note
 ├── meeting-notes.pdf
 └── diagram.excalidraw
 ```
 
-With folder-note mode, each note IS a folder, and attachments live right under it:
+With folder-note mode turned on, each periodic note becomes a folder, and attachments live right next to it:
 
 ```
 Journal/Daily/
@@ -39,69 +43,67 @@ Journal/Daily/
 
 ### Step 1: Install Folder Notes
 
-Install [Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) from Community Plugins if you haven't already.
+Install [Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) from Community Plugins if you want clicking a folder in Obsidian's file explorer to open its folder note or `.base` dashboard.
 
 ### Step 2: Enable folder-note mode in Daily Notes NG
 
-Go to **Settings > Daily Notes NG > Folder notes** and enable:
+Open **Settings > Daily Notes NG > Folder notes** and configure:
 
-- **Folder-note mode** — changes note creation from `YYYY-MM-DD.md` to `YYYY-MM-DD/YYYY-MM-DD.md`
-- **Auto-generate periodic index** — creates a `.base` MOC in each periodic folder
+- **Folder-note mode** (default: `false`) — Changes new note paths from `YYYY-MM-DD.md` to `YYYY-MM-DD/YYYY-MM-DD.md`. You can also override this per journal under a journal card's **Overrides** section.
+- **Auto-generate periodic index** (default: `true`) — Creates a `.base` MOC file inside each journal folder when opening or creating a note. You can also override this per journal.
 
-### Step 3: Configure Folder Notes plugin
+### Step 3: Configure the Folder Notes plugin
 
-Go to **Settings > Folder Notes** and verify these settings:
+Open **Settings > Folder Notes** and check these settings:
 
 | Setting | Recommended value | Why |
 |---------|------------------|-----|
-| **Auto create** | **Off** | Prevents duplicate "File already exists" errors. Daily Notes NG creates its own folder notes. |
-| **Storage location** | Inside folder | Default — folder note lives inside its folder |
-| **Folder note name** | `{{folder_name}}` | Default — matches folder name |
-| **Supported file types** | md, canvas, **base** | Must include `base` so `.base` MOCs are recognized as folder notes |
-| **Hide folder note** | On | Default — hides the folder note from the file explorer (click folder to open it) |
+| **Auto create** | **Off** | Prevents duplicate "File already exists" errors because Daily Notes NG already creates each folder note itself. |
+| **Storage location** | Inside folder | Keeps each folder note inside its matching folder. |
+| **Folder note name** | `{{folder_name}}` | Matches the filename created by Daily Notes NG. |
+| **Supported file types** | `md`, `canvas`, **`base`** | Includes `base` so `.base` MOC files are recognized as folder notes. |
+| **Hide folder note** | On | Hides the matching `.md` or `.base` file in the file explorer so you click the folder directly. |
 
-> **Important**: Keep **Auto create OFF**. When it's on, Folder Notes tries to create a folder note for each new subfolder that Daily Notes NG creates. Since our plugin already creates the note with that name, you'll get "File already exists" errors. They're non-fatal but noisy.
+> **Important:** Keep **Auto create** turned off in Folder Notes. If it is turned on, Folder Notes tries to create its own note for every new date subfolder that Daily Notes NG creates, causing noisy "File already exists" errors.
 
-### Step 4: Configure Obsidian attachment folder (optional)
+### Step 4: Configure Obsidian's attachment folder (optional)
 
-For attachments to land inside the note's folder, set Obsidian's attachment folder to use the current note's folder:
+To save pasted images and dragged files inside the active daily note's folder:
 
-1. Go to **Settings > Files and links**
-2. Set **Default location for new attachments** to **Same folder as current file**
+1. Open **Settings > Files and links**.
+2. Set **Default location for new attachments** to **Same folder as current file**.
 
-Now when you paste an image or drag a file into a daily note, it lands in `2026-03-24/` alongside the note.
+Pasted or dragged attachments now land in `2026-03-24/` alongside `2026-03-24.md`.
 
 ## How it works
 
 ### The `.base` MOC
 
-When you create your first periodic note in a folder, Daily Notes NG auto-generates a `.base` file (e.g., `Daily.base`). This file:
+When you open or create a periodic note in a journal folder and **Auto-generate periodic index** is turned on, Daily Notes NG creates `<folderName>.base` inside that journal's folder (for example, `Journal/Daily/Daily.base`) if it does not exist yet. The default file:
 
-- Acts as the **folder note** for the periodic folder (Folder Notes opens it when you click the folder)
-- Shows a **table view** of all notes in that folder with columns for day of week, estimated word count, and creation date
-- Shows a **cards view** as an alternative layout
-- Uses `file.inFolder(this.file.folder)` — completely portable, no hardcoded paths
+- Acts as the folder note for the journal folder when used with Folder Notes.
+- Provides a **Recent** table view showing note name, day of week, estimated word count, tags, and creation date.
+- Provides a **Cards** view as an alternative layout.
+- Uses `file.inFolder(this.file.folder)` so the query stays portable if you move or rename the folder.
 
-The `.base` MOC is a standard [Obsidian Bases](https://help.obsidian.md/bases/syntax) file. You can customize it freely — add filters, change columns, add views.
+The `.base` file is a standard [Obsidian Bases](https://help.obsidian.md/bases/syntax) file, so you can edit it freely after it is created. Changing the default template used for newly generated `.base` files (`folderNotes.baseMocTemplate`) has no control in Settings yet, though the plugin will read a custom value if you set it directly in `data.json`.
 
 ### Fallback path resolution
 
-Daily Notes NG always checks both flat and folder-note paths when looking for existing notes:
+Daily Notes NG checks both the current mode's path and the alternate mode's path when opening an existing note:
 
 ```
 1. Try current mode's path:  Journal/Daily/2026-03-24/2026-03-24.md
 2. Fallback to other mode:   Journal/Daily/2026-03-24.md
 ```
 
-This means you can **toggle folder-note mode at any time** without losing access to existing notes. Notes created in flat mode are still found after switching to folder-note mode, and vice versa.
-
-New notes are always created in the currently configured mode.
+You can toggle folder-note mode at any time without losing access to earlier notes. Existing notes are opened wherever they live, and new notes are created in the currently configured mode.
 
 ## Workflow paths
 
-### Path A: Simple (no Folder Notes plugin)
+### Path A: Flat files (no Folder Notes plugin)
 
-Just use Daily Notes NG with default settings. Notes are flat files:
+With default settings (**Folder-note mode** off, **Auto-generate periodic index** on), notes are stored as flat markdown files with a `.base` index in the journal folder:
 
 ```
 Journal/Daily/
@@ -110,11 +112,9 @@ Journal/Daily/
 └── 2026-03-25.md
 ```
 
-Best for: users who don't need per-note attachments, prefer simplicity.
+### Path B: Folder notes with attachments
 
-### Path B: Folder notes + attachments
-
-Install Folder Notes, enable folder-note mode:
+With Folder Notes installed and **Folder-note mode** turned on:
 
 ```
 Journal/Daily/
@@ -127,79 +127,71 @@ Journal/Daily/
     └── 2026-03-25.md
 ```
 
-Best for: heavy daily note users who attach files, screenshots, PDFs to their notes.
+### Path C: Multi-user journals with folder notes
 
-### Path C: Multi-user + folder notes
-
-Enable both [identity](/obsidian-daily-notes-ng/features/identity/) and folder-note mode:
+With both [multi-user identity](/obsidian-daily-notes-ng/features/identity/) and folder-note mode enabled (for example, using `Journal/{{person}}/Daily` and `Journal/{{person}}/Weekly`):
 
 ```
 Journal/
 ├── Alice Smith/
-│   ├── Alice Smith.base  ← Alice's MOC (auto-generated)
 │   ├── Daily/
-│   │   ├── Daily.base    ← Daily index for Alice
+│   │   ├── Daily.base          ← Auto-generated index for Alice's Daily journal
 │   │   └── 2026-03-24/
-│   │       ├── 2026-03-24.md   ← creator: [[Alice Smith]]
+│   │       ├── 2026-03-24.md   ← creator: ["[[Alice Smith]]"]
 │   │       └── lab-results.pdf
 │   └── Weekly/
-│       ├── Weekly.base
+│       ├── Weekly.base         ← Auto-generated index for Alice's Weekly journal
 │       └── 2026-W13/
 │           └── 2026-W13.md
 └── Bob Jones/
-    ├── Bob Jones.base
     └── Daily/
-        ├── Daily.base
+        ├── Daily.base          ← Auto-generated index for Bob's Daily journal
         └── 2026-03-24/
-            └── 2026-03-24.md   ← creator: [[Bob Jones]]
+            └── 2026-03-24.md   ← creator: ["[[Bob Jones]]"]
 ```
 
-Best for: shared vaults (teams, families, research groups) where each person has their own journal with attachments.
+Daily Notes NG generates `.base` files only inside each journal's own folder (`Daily/Daily.base`, `Weekly/Weekly.base`). Automatic generation of person-level parent `.base` files (such as `Journal/Alice Smith/Alice Smith.base`) is planned and not built yet; if you want a parent dashboard today, create that `.base` file manually.
 
 ## Companion plugins
 
-These plugins work well alongside Daily Notes NG + Folder Notes:
-
 | Plugin | What it adds | Notes |
 |--------|-------------|-------|
-| [**Folder Notes**](https://github.com/LostPaul/obsidian-folder-notes) | Click-to-open folder notes, file explorer integration | Keep **Auto create OFF** |
-| [**Templater**](https://github.com/SilentVoid13/Templater) | Advanced template syntax (`<% %>` tags) | Enable **Trigger on new file creation** for auto-processing |
-| [**Dataview**](https://github.com/blacksmithgu/obsidian-dataview) | Query periodic notes with DQL/JS | Sees all notes including folder-note pattern |
-| [**Linter**](https://github.com/platers/obsidian-linter) | Auto-format frontmatter, headings | May conflict with frontmatter date tracking — use one or the other |
-| [**Update Frontmatter Modified Date**](https://github.com/alangrainger/obsidian-frontmatter-modified-date) | Conservative modified-date tracking | Disable Daily Notes NG's built-in tracking if using this instead |
+| [**Folder Notes**](https://github.com/LostPaul/obsidian-folder-notes) | Click-to-open folder notes and `.base` dashboards | Keep **Auto create** turned off. |
+| [**Templater**](https://github.com/SilentVoid13/Templater) | Dynamic template syntax (`<% %>` tags) | Turn on **Trigger Templater on new file creation** so Daily Notes NG delegates to it. |
+| [**Dataview**](https://github.com/blacksmithgu/obsidian-dataview) | Queries across periodic notes | Works in both flat mode and folder-note mode. |
+| [**Linter**](https://github.com/platers/obsidian-linter) | Formats frontmatter and headings | No conflict with Daily Notes NG today because automatic frontmatter date tracking is planned and not built yet. |
+| [**Update Frontmatter Modified Date**](https://github.com/alangrainger/obsidian-frontmatter-modified-date) | Automatic `date modified` tracking | Safe to use alongside Daily Notes NG today because Daily Notes NG's own frontmatter date tracking is planned and not built yet. |
 
 ## Troubleshooting
 
 ### "File already exists" error
 
-**Cause**: Folder Notes plugin has **Auto create** enabled. When Daily Notes NG creates `2026-03-24/2026-03-24.md`, Folder Notes also tries to create a folder note for the `2026-03-24/` folder.
+**Cause:** The Folder Notes plugin has **Auto create** turned on, so it tries to create a note for the same subfolder that Daily Notes NG just created.
 
-**Fix**: Disable **Auto create** in Folder Notes settings.
+**Fix:** Turn off **Auto create** in **Settings > Folder Notes**.
 
-### `.base` file not showing as folder note
+### `.base` file is not recognized as a folder note
 
-**Cause**: Folder Notes doesn't have `base` in its supported file types.
+**Cause:** Folder Notes does not include `base` in its supported file types.
 
-**Fix**: Go to **Settings > Folder Notes > Supported file types** and ensure `base` is listed (it is by default since v1.8.17).
+**Fix:** Open **Settings > Folder Notes > Supported file types** and verify that `base` is listed (included by default since Folder Notes v1.8.17).
 
-### Template variables not resolved (`{{title}}` appears literally)
+### Built-in template variables (`{{title}}`, `{{date}}`) appear literally
 
-**Cause**: Templater is installed but **Trigger on new file creation** is off. Daily Notes NG detects Templater and expects it to process the template, but Templater never runs.
+**Cause:** Templater is installed with **Trigger Templater on new file creation** turned on, and **Use Templater** is enabled for that journal. When Daily Notes NG delegates a template to Templater, Templater evaluates `<% %>` syntax rather than `{{ }}` variables.
 
-**Fix**: Either:
-- Enable **Trigger on new file creation** in Templater settings (so Templater processes our templates), or
-- Daily Notes NG automatically falls back to its built-in engine when this setting is off (fixed in v0.1.0+)
+**Fix:** Either switch that template to Templater `<% %>` syntax, or turn **Use Templater** to **Off** under that journal card's **Overrides** section so Daily Notes NG uses its built-in variable engine instead.
 
-### Attachments going to wrong folder
+### Attachments are saved in the wrong folder
 
-**Cause**: Obsidian's attachment folder is set to a global path instead of relative.
+**Cause:** Obsidian's attachment location is set to a single vault-wide folder instead of the current note's folder.
 
-**Fix**: Set **Settings > Files and links > Default location for new attachments** to **Same folder as current file**.
+**Fix:** Set **Settings > Files and links > Default location for new attachments** to **Same folder as current file**.
 
 ## Related pages
 
 - [Folder-note mode settings](/obsidian-daily-notes-ng/reference/settings/#folder-notes)
-- [Multi-user identity](/obsidian-daily-notes-ng/features/identity/) — per-person folders
-- [Periodic notes](/obsidian-daily-notes-ng/features/periodic-notes/) — folder and format configuration
-- [Templates](/obsidian-daily-notes-ng/features/templates/) — Templater integration
-- [Glossary](/obsidian-daily-notes-ng/concepts/glossary/) — terminology definitions
+- [Multi-user identity](/obsidian-daily-notes-ng/features/identity/)
+- [Journals (periodic notes)](/obsidian-daily-notes-ng/features/periodic-notes/)
+- [Templates](/obsidian-daily-notes-ng/features/templates/)
+- [Glossary](/obsidian-daily-notes-ng/concepts/glossary/)

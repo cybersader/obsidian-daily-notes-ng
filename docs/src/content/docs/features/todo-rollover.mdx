@@ -1,19 +1,31 @@
 ---
 title: Todo rollover
-description: Carry incomplete todos from previous notes
+description: Planned automatic carryover of incomplete checkboxes from previous daily notes
 ---
 
-When enabled, incomplete checkboxes from your previous daily note are automatically carried forward to the new note.
+:::caution[Planned, not built yet]
+Todo rollover is planned and not built yet. Turning on **Enable todo rollover** in Settings saves the option, but nothing is carried over when you create a new daily note.
+:::
 
-## How it works
+## What happens today
 
-1. When you create a new daily note, the plugin finds yesterday's note
-2. Extracts all incomplete todos (`- [ ]`)
-3. Appends them to the new note
-4. Optionally removes completed todos from the previous note
+- **Settings > Daily Notes NG > Todo rollover** shows one toggle: **Enable todo rollover** (off by default).
+- Turning that toggle on does not inspect previous notes or copy any unchecked tasks into new notes.
+- Additional rollover options (`includeSubItems`, `deleteOnComplete`, `rolloverOnCreate`, and `headingLevel`) exist only as defaults in settings data. They do not have controls in Settings and do not run yet.
 
-## Settings
+## Planned behavior
 
-- **Enable rollover** — Toggle the feature on/off
-- **Include sub-items** — Also carry forward nested items under incomplete todos
-- **Delete completed** — Remove `- [x]` items from the previous note
+Once built, todo rollover is intended to carry incomplete checkboxes forward when a new daily note is created:
+
+1. Find the previous daily note.
+2. Extract incomplete checkboxes (`- [ ]`), optionally including nested sub-items.
+3. Append those incomplete items to the newly created daily note.
+4. Optionally remove completed checkboxes (`- [x]`) from the previous note.
+
+## Planned settings
+
+- **Enable todo rollover** (in Settings UI today, has no effect yet) — Turn rollover on or off.
+- **Include sub-items** (no Settings UI control yet) — Carry nested items under incomplete tasks.
+- **Delete completed** (no Settings UI control yet) — Remove `- [x]` items from the previous note.
+- **Rollover on create** (no Settings UI control yet) — Run rollover automatically when a daily note is created.
+- **Heading level** (no Settings UI control yet) — Control heading placement for rolled-over items.

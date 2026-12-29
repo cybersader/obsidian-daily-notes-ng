@@ -1,38 +1,44 @@
 ---
 title: Templates
-description: Template integration, built-in variables, and Templater bridge
+description: Built-in template variables and Templater bridge
 sidebar:
   order: 3
 ---
 
-Daily Notes NG includes a built-in template engine and a bridge to the [Templater](https://github.com/SilentVoid13/Templater) plugin.
+Daily Notes NG includes a built-in template engine and a bridge to the [Templater](https://github.com/SilentVoid13/Templater) plugin. Both work today.
 
 ## Built-in variables
 
-When Templater is not installed, the plugin resolves these [template context](/obsidian-daily-notes-ng/concepts/glossary/#template-context) variables:
+When Templater is not used for a journal (either because Templater is not installed, its **Trigger Templater on new file creation** setting is turned off, or **Use Templater** is turned off in that journal's overrides), Daily Notes NG resolves these [template context](/obsidian-daily-notes-ng/concepts/glossary/#template-context) variables:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `{{title}}` | Note filename (without extension) | `2026-03-24` |
-| `{{date}}` | Today's date in `YYYY-MM-DD` format | `2026-03-24` |
-| `{{time}}` | Current time in `HH:mm` format | `14:30` |
-| `{{person}}` | Current user's display name (from [identity](/obsidian-daily-notes-ng/features/identity/)) | `Alice Smith` |
+| `{{title}}` | Note filename without the `.md` extension | `2026-03-24` |
+| `{{date}}` | The note's date in `YYYY-MM-DD` format | `2026-03-24` |
+| `{{time}}` | The note's timestamp time in `HH:mm` format | `14:30` |
+| `{{person}}` | Current registered user's display name from [multi-user identity](/obsidian-daily-notes-ng/features/identity/) (empty string if identity is off or unregistered) | `Alice Smith` |
+
+Unknown `{{variable}}` placeholders are left unchanged in the created note.
 
 ## Templater integration
 
-When Templater is installed, Daily Notes NG delegates template processing to Templater automatically via the [Templater bridge](/obsidian-daily-notes-ng/concepts/glossary/#templater-bridge). This means you can use the full Templater syntax (`<% %>` tags) in your periodic note templates.
+When **Use Templater** is enabled for the journal and [Templater](https://github.com/SilentVoid13/Templater) is installed with **Trigger Templater on new file creation** turned on, Daily Notes NG writes the raw template file into the new note, applies any configured creator and UUID frontmatter, and calls Templater to evaluate `<% %>` template commands.
+
+If Templater is not installed or **Trigger Templater on new file creation** is turned off, Daily Notes NG automatically falls back to its built-in variable engine.
+
+The global **Use Templater** setting defaults to `true` and does not have a global toggle in Settings yet. To turn Templater delegation on or off for a specific journal, open that journal card in **Settings > Daily Notes NG > Journals**, expand **Overrides**, and change **Use Templater**.
 
 See the [Templater integration guide](/obsidian-daily-notes-ng/guides/templater-integration/) for recommended template patterns.
 
 ## Template assignment
 
-Templates are assigned per-[periodicity](/obsidian-daily-notes-ng/concepts/glossary/#periodicity) in **Settings > Periodic notes > Template**.
+Templates are assigned per journal in **Settings > Daily Notes NG > Journals**. Expand a journal card and set its **Template** field to the vault path of a markdown template file.
 
-In multi-user vaults, templates can be overridden per-person via [person note frontmatter](/obsidian-daily-notes-ng/features/identity/#setting-up-person-notes) or [settings-based overrides](/obsidian-daily-notes-ng/features/identity/#resolution-chain).
+In multi-user vaults where different people need different templates, create separate [person-scoped journals](/obsidian-daily-notes-ng/features/periodic-notes/#person-journals) with their own template paths. Per-person template overrides in person-note frontmatter are planned and not built yet.
 
 ## Related pages
 
 - [Templater integration guide](/obsidian-daily-notes-ng/guides/templater-integration/)
-- [Periodic notes](/obsidian-daily-notes-ng/features/periodic-notes/)
-- [Multi-user identity](/obsidian-daily-notes-ng/features/identity/) — per-person templates
+- [Journals (periodic notes)](/obsidian-daily-notes-ng/features/periodic-notes/)
+- [Multi-user identity](/obsidian-daily-notes-ng/features/identity/)
 - [Settings reference](/obsidian-daily-notes-ng/reference/settings/)

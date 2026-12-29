@@ -6,63 +6,46 @@
 
 <p align="center">
   <strong>Next-generation daily notes for <a href="https://obsidian.md">Obsidian</a></strong><br>
-  Named journals &middot; Multi-user identity &middot; Folder-note mode &middot; All-in-one
+  Named journals, multi-user identity, folder-note mode, templates, and natural language dates
 </p>
 
 <p align="center">
   <a href="https://github.com/cybersader/obsidian-daily-notes-ng/releases/latest"><img src="https://img.shields.io/github/v/release/cybersader/obsidian-daily-notes-ng?style=flat-square&color=7c3aed" alt="Latest Release"></a>
   <a href="https://github.com/cybersader/obsidian-daily-notes-ng/blob/main/LICENSE"><img src="https://img.shields.io/github/license/cybersader/obsidian-daily-notes-ng?style=flat-square" alt="License"></a>
   <a href="https://cybersader.github.io/obsidian-daily-notes-ng"><img src="https://img.shields.io/badge/docs-Starlight-blue?style=flat-square" alt="Documentation"></a>
-  <a href="https://obsidian.md/plugins?id=daily-notes-ng"><img src="https://img.shields.io/badge/Obsidian-Plugin-7c3aed?style=flat-square&logo=obsidian&logoColor=white" alt="Obsidian Plugin"></a>
 </p>
 
 ---
 
-> **Early development** &mdash; Features are being built and APIs may change. I use this plugin daily in my own vaults, so it will be maintained. Bug reports and feature requests welcome on [GitHub Issues](https://github.com/cybersader/obsidian-daily-notes-ng/issues).
+> **Early development:** Features are being built and APIs may change, and some features listed below are planned and not built yet. I use this plugin daily in my own vaults, so it will be maintained. Bug reports and feature requests are welcome on [GitHub Issues](https://github.com/cybersader/obsidian-daily-notes-ng/issues).
 
-## Why?
+## Why Daily Notes NG?
 
-The Obsidian daily notes ecosystem has a **maintenance crisis**. [Periodic Notes](https://github.com/liamcain/obsidian-periodic-notes) and [Calendar](https://github.com/liamcain/obsidian-calendar-plugin) have been abandoned for ~4 years with 151+ open issues. Users are forced to combine 5+ plugins for a complete workflow.
+Older plugins such as [Periodic Notes](https://github.com/liamcain/obsidian-periodic-notes) and [Calendar](https://github.com/liamcain/obsidian-calendar-plugin) are no longer actively maintained, and most periodic note setups allow only one folder per time period. Daily Notes NG lets you configure multiple named journals in a single vault and optionally separate journals by person or group in shared vaults.
 
-Daily Notes NG consolidates the best features into one plugin &mdash; and adds **named journals** and **multi-user identity** that no other daily notes plugin offers.
+## What works today
 
-## Features
+- **Named journals:** Create as many daily, weekly, monthly, quarterly, or yearly journals as you need, each with its own folder, filename date format, template, and scope (global, person, or group). When multiple journals share the same periodicity, a fuzzy picker lets you choose which one to open.
+- **Navigation commands and ribbon button:** Click the left-ribbon icon (**Daily Notes NG: Open today**) or run **Open today's daily note** from the Command Palette to open or create today's note. Use **Open previous** and **Open next** commands for daily, weekly, monthly, quarterly, and yearly notes.
+- **Multi-user identity (optional):** Register each device to a person note to filter person-scoped and group-scoped journals, interpolate `{{person}}` into folder paths, and automatically add a creator link and stable UUID (`dnngId`) to new periodic notes.
+- **Folder-note mode and `.base` indexes:** Store each periodic note inside its own subfolder so attachments stay alongside the note, and automatically generate a `.base` dashboard file inside each journal folder. Existing flat and folder-note files are both found when you switch modes.
+- **Templates and Templater bridge:** Resolve built-in `{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}` variables, or delegate automatically to [Templater](https://github.com/SilentVoid13/Templater) when Templater is installed with **Trigger Templater on new file creation** turned on.
+- **Natural language dates:** Type `@` (or your configured trigger character) followed by a date phrase such as `@tomorrow` or `@in 3 days` to insert a formatted date or wikilink powered by `chrono-node`.
 
-<table>
-<tr>
-<td width="50%">
+## Planned, not built yet
 
-### Named journals
-Multiple journals per vault, each with its own folder, template, periodicity, and ownership scope. Personal journal, work standup, team retro &mdash; all separate.
+These features have placeholder files or settings toggles in the plugin, so they may appear in Settings, but their behavior is not built yet:
 
-### Multi-user identity
-Register devices to person notes. Per-person folders, creator attribution, group journals. Shared vaults just work.
+- **Calendar sidebar:** Planned, not built yet. The sidebar view currently displays `"Calendar view - coming soon"`. There is no **Open calendar** command, and the left-ribbon icon opens today's daily note instead. Turning on **Open on startup** opens that placeholder pane; **Show week numbers** and **Dot indicators** are saved in settings but have no effect yet.
+- **Todo rollover:** Planned, not built yet. Turning on **Enable todo rollover** in Settings saves the option, but incomplete checkboxes are not carried over when you create a new daily note.
+- **Automatic frontmatter dates (`date created` / `date modified`):** Planned, not built yet. The **Track dates** toggle is on by default in Settings, and per-journal date overrides can be saved, but the plugin does not write or update created or modified dates in frontmatter yet.
+- **Periodic Notes settings import and `obsidian-daily-notes-interface` compatibility:** Planned, not built yet. Migrating from Liam Cain's Periodic Notes plugin is manual today, and other plugins that rely on `obsidian-daily-notes-interface` will not read Daily Notes NG settings automatically.
+- **Note breadcrumbs, header prev/next bar, and status bar date:** Planned, not built yet. None of these UI elements are registered in the plugin yet.
+- **Per-person frontmatter overrides and person-level parent `.base` files:** Planned, not built yet. `periodic` and `timezone` keys on person notes are not applied to journals, and `.base` indexes are only generated inside each journal's own folder rather than in a parent person folder.
 
-### Folder-note mode
-Each periodic note becomes a folder &mdash; attachments nest under it. Auto-generated `.base` MOC dashboards.
+### Named journals overview
 
-</td>
-<td width="50%">
-
-### Template integration
-Built-in `{{title}}`, `{{date}}`, `{{time}}`, `{{person}}` variables. Seamless Templater bridge when installed.
-
-### Calendar sidebar
-Month-view calendar with dot indicators. Click any day to open or create a note.
-
-### Todo rollover
-Carry incomplete checkboxes from yesterday's note to today's automatically.
-
-### Natural language dates
-Type `@next friday` to get inline date suggestions powered by chrono-node.
-
-</td>
-</tr>
-</table>
-
-### Named journals &mdash; the core concept
-
-Unlike other periodic notes plugins that give you one folder per periodicity, Daily Notes NG lets you define **multiple named journals**:
+Instead of limiting your vault to one folder per periodicity, you can define multiple named journals:
 
 ```
 Your journals:
@@ -73,75 +56,76 @@ Your journals:
 +-- Team retro      -> Teams/Dev/Retro         (weekly, group-scoped)
 ```
 
-**Global journals** are available to everyone. **Person journals** only appear on registered devices. **Group journals** show for all group members.
+Global journals are visible to everyone. Person journals appear only on devices registered to that person note. Group journals appear for all members of a group note.
 
 ## Installation
 
-### BRAT (recommended for beta)
+Daily Notes NG is not yet listed in Obsidian's Community Plugins directory (that listing is planned, not available yet). Install it using BRAT or manually from GitHub Releases.
 
-1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) from Community Plugins
-2. BRAT Settings > Add Beta Plugin > `cybersader/obsidian-daily-notes-ng`
-3. Enable Daily Notes NG in Community Plugins
+### BRAT (recommended for beta testing)
 
-### Manual
+1. Install [BRAT](https://github.com/TfTHacker/obsidian42-brat) from Obsidian's Community Plugins.
+2. Open **Settings > BRAT**, click **Add Beta Plugin**, and enter `cybersader/obsidian-daily-notes-ng`.
+3. Enable **Daily Notes NG** in **Settings > Community Plugins**.
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/cybersader/obsidian-daily-notes-ng/releases/latest)
-2. Create folder: `<vault>/.obsidian/plugins/daily-notes-ng/`
-3. Copy the downloaded files into that folder
-4. Restart Obsidian and enable the plugin
+### Manual installation
 
-### Community Plugins (coming soon)
-
-Search for "Daily Notes NG" in Obsidian Settings > Community Plugins.
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/cybersader/obsidian-daily-notes-ng/releases/latest).
+2. Create the folder `<vault>/.obsidian/plugins/daily-notes-ng/`.
+3. Copy those three files into that folder.
+4. Restart Obsidian and enable **Daily Notes NG** in **Settings > Community Plugins**.
 
 ## Quick start
 
-1. **Enable the plugin** &mdash; a "Daily" journal is created by default
-2. **Open today's note** &mdash; `Ctrl/Cmd + P` > "Open today's daily note"
-3. **Configure journals** &mdash; Settings > Daily Notes NG > Journals
+1. Enable **Daily Notes NG**. A global **Daily** journal (`Journal/Daily`, format `YYYY-MM-DD`) is enabled by default.
+2. Open today's daily note by clicking the calendar icon in the left ribbon (**Daily Notes NG: Open today**) or running **Daily Notes NG: Open today's daily note** from the Command Palette (`Ctrl/Cmd + P`).
+3. Customize or add journals in **Settings > Daily Notes NG > Journals**.
 
-For multi-user vaults:
-1. Settings > Identity > Enable multi-user identity
-2. Register this device to a person note
-3. Create person-scoped journals
+To set up a multi-user vault:
+
+1. Open **Settings > Daily Notes NG > Identity** and turn on **Enable multi-user identity**.
+2. Register the current device to a person note (a note with `type: person` in its frontmatter).
+3. Create person-scoped or group-scoped journals, or use `{{person}}` in a journal's folder path.
 
 ## Documentation
 
-Full documentation: **[cybersader.github.io/obsidian-daily-notes-ng](https://cybersader.github.io/obsidian-daily-notes-ng)**
+Full documentation is published at **[cybersader.github.io/obsidian-daily-notes-ng](https://cybersader.github.io/obsidian-daily-notes-ng)**:
 
 - [Getting started](https://cybersader.github.io/obsidian-daily-notes-ng/getting-started/installation/)
+- [Quick start](https://cybersader.github.io/obsidian-daily-notes-ng/getting-started/quick-start/)
 - [Journals (periodic notes)](https://cybersader.github.io/obsidian-daily-notes-ng/features/periodic-notes/)
 - [Multi-user identity](https://cybersader.github.io/obsidian-daily-notes-ng/features/identity/)
 - [Folder notes integration](https://cybersader.github.io/obsidian-daily-notes-ng/guides/folder-notes/)
 - [Settings reference](https://cybersader.github.io/obsidian-daily-notes-ng/reference/settings/)
+- [Commands reference](https://cybersader.github.io/obsidian-daily-notes-ng/reference/commands/)
 - [Glossary](https://cybersader.github.io/obsidian-daily-notes-ng/concepts/glossary/)
 
 ## Development
 
-Built with **Bun**, **TypeScript**, and **esbuild**. Includes Obsidian CLI testing, a test fixtures plugin, and BRAT-compatible releases.
+The plugin is built with Bun, TypeScript, and esbuild.
 
 ```bash
 bun install              # Install dependencies
 bun run dev              # Development mode (watch)
 bun run build            # Production build
-bun test                 # Run tests
+bun test                 # Run unit tests
 bun run lint             # ESLint with obsidian-plugin rules
-bun run release:patch    # Bump version + commit + push (CI auto-releases)
+bun run release:patch    # Bump version, commit, and push (CI creates the release)
 ```
 
-See the [development guide](https://cybersader.github.io/obsidian-daily-notes-ng/development/setup/) for the full workflow.
+See the [development setup guide](https://cybersader.github.io/obsidian-daily-notes-ng/development/setup/) for the full workflow.
 
 ## Companion plugins
 
-| Plugin | Integration |
-|--------|-------------|
-| [Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) | `.base` MOC recognized as folder note, click-to-open |
-| [Templater](https://github.com/SilentVoid13/Templater) | Auto-delegates template processing when installed |
-| [Dataview](https://github.com/blacksmithgu/obsidian-dataview) | All periodic notes queryable regardless of storage mode |
+| Plugin | How it works with Daily Notes NG |
+|--------|----------------------------------|
+| [Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) | Opens each journal's auto-generated `.base` file and each folder-note periodic note when you click a folder. Keep **Auto create** turned off in Folder Notes. |
+| [Templater](https://github.com/SilentVoid13/Templater) | Processes periodic note templates automatically when Templater is installed and **Trigger Templater on new file creation** is turned on. |
+| [Dataview](https://github.com/blacksmithgu/obsidian-dataview) | Queries periodic notes in either flat mode or folder-note mode. |
 
 ## Contributing
 
-Contributions welcome! Please read the [development docs](https://cybersader.github.io/obsidian-daily-notes-ng/development/setup/) first.
+Contributions are welcome. Read the [development setup guide](https://cybersader.github.io/obsidian-daily-notes-ng/development/setup/) before opening a pull request.
 
 ## License
 
@@ -150,5 +134,5 @@ Contributions welcome! Please read the [development docs](https://cybersader.git
 ---
 
 <p align="center">
-  <sub>Made with care by <a href="https://github.com/cybersader">cybersader</a></sub>
+  <sub>Created by <a href="https://github.com/cybersader">cybersader</a></sub>
 </p>
