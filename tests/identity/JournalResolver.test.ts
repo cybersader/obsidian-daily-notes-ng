@@ -198,4 +198,50 @@ describe('JournalResolver', () => {
     expect(available.length).toBe(1);
     expect(available[0].name).toBe('Active');
   });
+
+  test('resolveFolder preserves $& literally in person displayName', () => {
+    const settings = makeSettings({
+      identity: { ...DEFAULT_SETTINGS.identity, enabled: true },
+    });
+    mockUserRegistry.getCurrentUser.mockReturnValue('People/Special.md');
+
+    const mockFile = new TFile('People/Special.md');
+    mockApp.vault.getAbstractFileByPath.mockReturnValue(mockFile);
+    mockPersonNoteService.getPreferences.mockReturnValue({
+      displayName: 'Alice $& Bob',
+      timezone: null,
+      periodicOverrides: null,
+    });
+
+    const resolver = new JournalResolver(
+      mockApp, settings, mockUserRegistry, mockPersonNoteService, mockGroupRegistry, mockDebug
+    );
+
+    const journal: JournalDefinition = {
+      id: 'special', name: 'Special', periodicity: 'daily',
+      folder: 'Journal/{{person}}/Daily', format: 'YYYY-MM-DD',
+      templatePath: '', scope: 'global', enabled: true,
+    };
+
+    expect(resolver.resolveFolder(journal)).toBe('Journal/Alice $& Bob/Daily');
+  });
+
+  test('identifyJournal matches flat and folder-note paths and ignores sibling prefixes', () => {
+    const settings = makeSettings({
+      journals: [
+        { id: 'd1', name: 'Daily', periodicity: 'daily', folder: 'Journal/Daily', format: 'YYYY-MM-DD', templatePath: '', scope: 'global', enabled: true },
+        { id: 'w1', name: 'Weekly', periodicity: 'weekly', folder: 'Journal/Weekly', format: 'GGGG-[W]WW', templatePath: '', scope: 'global', enabled: true },
+      ],
+    });
+
+    const resolver = new JournalResolver(
+      mockApp, settings, mockUserRegistry, mockPersonNoteService, mockGroupRegistry, mockDebug
+    );
+
+    expect(resolver.identifyJournal('Journal/Daily/2026-03-24.md')?.id).toBe('d1');
+    expect(resolver.identifyJournal('Journal/Daily/2026-03-24/2026-03-24.md')?.id).toBe('d1');
+    expect(resolver.identifyJournal('Journal/Weekly/2026-W13.md')?.id).toBe('w1');
+    expect(resolver.identifyJournal('Journal/Daily-Archive/2026-03-24.md')).toBeNull();
+    expect(resolver.identifyJournal('Notes/Random.md')).toBeNull();
+  });
 });

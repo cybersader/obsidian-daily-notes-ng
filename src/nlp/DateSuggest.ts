@@ -27,9 +27,15 @@ export class DateSuggest extends EditorSuggest<DateSuggestion> {
   onTrigger(cursor: EditorPosition, editor: Editor, _file: TFile | null): EditorSuggestTriggerInfo | null {
     const line = editor.getLine(cursor.line);
     const triggerChar = this.settings.nlp.triggerChar;
+    if (!triggerChar || cursor.ch === 0) return null;
+
     const lastTrigger = line.lastIndexOf(triggerChar, cursor.ch - 1);
 
     if (lastTrigger === -1) return null;
+
+    if (lastTrigger > 0 && !/[\s([{"']/.test(line[lastTrigger - 1])) {
+      return null;
+    }
 
     const query = line.substring(lastTrigger + triggerChar.length, cursor.ch);
     if (query.length < 2) return null;
