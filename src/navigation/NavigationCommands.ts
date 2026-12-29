@@ -1,7 +1,7 @@
 import { FuzzySuggestModal, Notice } from 'obsidian';
 import type DailyNotesNGPlugin from '../main';
 import { ALL_PERIODICITIES, PERIODICITY_LABELS, type Periodicity } from '../periodic/periodicity';
-import { navigatePeriod, today } from '../periodic/dateUtils';
+import { navigatePeriod, parseNotePath, today } from '../periodic/dateUtils';
 import type { JournalDefinition } from '../settings/types';
 
 /**
@@ -111,7 +111,8 @@ export class NavigationCommands {
 
     if (journal && journal.periodicity === periodicity) {
       // Navigate within the same journal
-      const currentDate = this.parseDate(activeFile!.basename, journal.format);
+      const folder = this.plugin.journalResolver.resolveFolder(journal);
+      const currentDate = parseNotePath(activeFile!.path, folder, journal.format);
       const targetDate = currentDate
         ? navigatePeriod(currentDate, periodicity, direction)
         : navigatePeriod(today(), periodicity, direction);
@@ -121,11 +122,6 @@ export class NavigationCommands {
       const targetDate = navigatePeriod(today(), periodicity, direction);
       this.openForDate(targetDate, periodicity);
     }
-  }
-
-  private parseDate(filename: string, format: string): moment.Moment | null {
-    const parsed = (window as any).moment(filename, format, true);
-    return parsed.isValid() ? parsed : null;
   }
 
   /**

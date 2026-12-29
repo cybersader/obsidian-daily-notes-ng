@@ -3,6 +3,7 @@ import { DEFAULT_JOURNALS } from '../../src/constants';
 import {
   formatDate,
   parseDate,
+  parseNotePath,
   navigatePeriod,
   periodicityToMomentUnit,
 } from '../../src/periodic/dateUtils';
@@ -176,6 +177,46 @@ describe('dateUtils', () => {
       expect(periodicityToMomentUnit('monthly')).toBe('month');
       expect(periodicityToMomentUnit('quarterly')).toBe('quarter');
       expect(periodicityToMomentUnit('yearly')).toBe('year');
+    });
+  });
+
+  describe('parseNotePath', () => {
+    test('parses flat and folder-note paths with and without subfolders', () => {
+      expect(
+        parseNotePath('Journal/Daily/2026-12-29.md', 'Journal/Daily', 'YYYY-MM-DD')?.format('YYYY-MM-DD')
+      ).toBe('2026-12-29');
+      expect(
+        parseNotePath('Journal/Daily/2026-12-29/2026-12-29.md', 'Journal/Daily', 'YYYY-MM-DD')?.format('YYYY-MM-DD')
+      ).toBe('2026-12-29');
+      expect(
+        parseNotePath('Journal/2026/12/2026-12-29.md', 'Journal', 'YYYY/MM/YYYY-MM-DD')?.format('YYYY-MM-DD')
+      ).toBe('2026-12-29');
+      expect(
+        parseNotePath('Journal/2026/12/2026-12-29/2026-12-29.md', 'Journal', 'YYYY/MM/YYYY-MM-DD')?.format('YYYY-MM-DD')
+      ).toBe('2026-12-29');
+    });
+
+    test('preserves year from folder path for YYYY/[M]MM and supports bracketed slash literals', () => {
+      expect(
+        parseNotePath('Journal/Monthly/2024/M03.md', 'Journal/Monthly', 'YYYY/[M]MM')?.format('YYYY-MM')
+      ).toBe('2024-03');
+      expect(
+        parseNotePath('Journal/Monthly/2026/M03/M03.md', 'Journal/Monthly', 'YYYY/[M]MM')?.format('YYYY-MM')
+      ).toBe('2026-03');
+      expect(
+        parseNotePath('Journal/2026/archive/daily/2026-12-29.md', 'Journal', 'YYYY/[archive/daily]/YYYY-MM-DD')?.format('YYYY-MM-DD')
+      ).toBe('2026-12-29');
+      expect(
+        parseNotePath('2026/12/2026-12-29.md', '', 'YYYY/MM/YYYY-MM-DD')?.format('YYYY-MM-DD')
+      ).toBe('2026-12-29');
+    });
+
+    test('rejects unrelated notes, non-markdown attachments, sibling folders, and mismatched parent dates', () => {
+      expect(parseNotePath('Journal/2026/12/meeting-notes.md', 'Journal', 'YYYY/MM/YYYY-MM-DD')).toBeNull();
+      expect(parseNotePath('Journal/2026/12/photo.png', 'Journal', 'YYYY/MM/YYYY-MM-DD')).toBeNull();
+      expect(parseNotePath('Journal/2026/12/2026-12-29/attachment.md', 'Journal', 'YYYY/MM/YYYY-MM-DD')).toBeNull();
+      expect(parseNotePath('Journal-Archive/2026/12/2026-12-29.md', 'Journal', 'YYYY/MM/YYYY-MM-DD')).toBeNull();
+      expect(parseNotePath('Journal/2025/01/2026-12-29.md', 'Journal', 'YYYY/MM/YYYY-MM-DD')).toBeNull();
     });
   });
 });

@@ -235,4 +235,122 @@ describe('NavigationCommands', () => {
     expect((Notice as any).history).toHaveLength(1);
     expect((Notice as any).history[0].message).toContain('disabled');
   });
+
+  describe('subfolder date formats', () => {
+    test('navigates next and previous across Dec 31 to Jan 1 in flat mode', async () => {
+      setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+      const dailyJournal: JournalDefinition = {
+        ...DEFAULT_JOURNALS.find((j) => j.periodicity === 'daily')!,
+        folder: 'Journal/Daily',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        folderNoteMode: false,
+        enabled: true,
+      };
+      const { vault, commands } = createNavHarness([dailyJournal]);
+
+      const dec31 = vault.seedFile('Journal/Daily/2025/12/2025-12-31.md', 'Year end flat');
+      vault.setActiveFile(dec31);
+
+      commands.get('open-next-daily')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Daily/2026/01/2026-01-01.md');
+
+      commands.get('open-prev-daily')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Daily/2025/12/2025-12-31.md');
+      expect(vault.getContent('Journal/Daily/2025/12/2025-12-31.md')).toBe('Year end flat');
+    });
+
+    test('navigates next and previous across Dec 31 to Jan 1 in folder-note mode', async () => {
+      setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+      const dailyJournal: JournalDefinition = {
+        ...DEFAULT_JOURNALS.find((j) => j.periodicity === 'daily')!,
+        folder: 'Journal/Daily',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        folderNoteMode: true,
+        enabled: true,
+      };
+      const { vault, commands } = createNavHarness([dailyJournal]);
+
+      const dec31 = vault.seedFile(
+        'Journal/Daily/2025/12/2025-12-31/2025-12-31.md',
+        'Year end folder-note'
+      );
+      vault.setActiveFile(dec31);
+
+      commands.get('open-next-daily')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Daily/2026/01/2026-01-01/2026-01-01.md');
+
+      commands.get('open-prev-daily')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Daily/2025/12/2025-12-31/2025-12-31.md');
+      expect(vault.getContent('Journal/Daily/2025/12/2025-12-31/2025-12-31.md')).toBe(
+        'Year end folder-note'
+      );
+    });
+
+    test('preserves the year when navigating YYYY/[M]MM across the same month in two years', async () => {
+      setSystemTime(new Date(2026, 7, 15, 12, 0, 0));
+      const monthlyJournal: JournalDefinition = {
+        ...DEFAULT_JOURNALS.find((j) => j.periodicity === 'monthly')!,
+        folder: 'Journal/Monthly',
+        format: 'YYYY/[M]MM',
+        folderNoteMode: false,
+        enabled: true,
+      };
+      const { vault, commands } = createNavHarness([monthlyJournal]);
+
+      const mar2024 = vault.seedFile('Journal/Monthly/2024/M03.md', 'March 2024');
+      vault.seedFile('Journal/Monthly/2026/M03.md', 'March 2026');
+      vault.setActiveFile(mar2024);
+
+      commands.get('open-next-monthly')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Monthly/2024/M04.md');
+
+      vault.setActiveFile(mar2024);
+      commands.get('open-prev-monthly')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Monthly/2024/M02.md');
+    });
+
+    test('navigates formats with bracketed literal text containing a slash', async () => {
+      setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+      const dailyJournal: JournalDefinition = {
+        ...DEFAULT_JOURNALS.find((j) => j.periodicity === 'daily')!,
+        folder: 'Journal',
+        format: 'YYYY/[archive/daily]/YYYY-MM-DD',
+        folderNoteMode: false,
+        enabled: true,
+      };
+      const { vault, commands } = createNavHarness([dailyJournal]);
+
+      const dec31 = vault.seedFile('Journal/2025/archive/daily/2025-12-31.md', 'Archived day');
+      vault.setActiveFile(dec31);
+
+      commands.get('open-next-daily')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/2026/archive/daily/2026-01-01.md');
+    });
+
+    test('treats an unrelated note inside a month folder as non-periodic and falls back to today', async () => {
+      setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
+      const dailyJournal: JournalDefinition = {
+        ...DEFAULT_JOURNALS.find((j) => j.periodicity === 'daily')!,
+        folder: 'Journal/Daily',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        folderNoteMode: false,
+        enabled: true,
+      };
+      const { vault, commands } = createNavHarness([dailyJournal]);
+
+      const unrelated = vault.seedFile('Journal/Daily/2025/12/meeting-notes.md', 'Not periodic');
+      vault.setActiveFile(unrelated);
+
+      commands.get('open-prev-daily')!.callback();
+      await flushAsync();
+      expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Daily/2026/06/2026-06-14.md');
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import { moment } from 'obsidian';
+import { moment, normalizePath } from 'obsidian';
 import type { Periodicity } from './periodicity';
 
 /**
@@ -21,6 +21,45 @@ export function formatDate(date: moment.Moment, format: string): string {
 export function parseDate(filename: string, format: string): moment.Moment | null {
   const parsed = (window as any).moment(filename, format, true);
   return parsed.isValid() ? parsed : null;
+}
+
+/**
+ * Parse a note's vault path back to a date relative to its journal folder.
+ * Supports flat (`<folder>/<formatted>.md`) and folder-note (`<folder>/<formatted>/<leaf>.md`)
+ * layouts, including date formats that contain subfolders.
+ */
+export function parseNotePath(
+  filePath: string,
+  folder: string,
+  format: string
+): moment.Moment | null {
+  const normalizedFile = normalizePath(filePath);
+  if (!normalizedFile.endsWith('.md')) return null;
+
+  const normalizedFolder = normalizePath(folder);
+  let relative: string;
+  if (normalizedFolder) {
+    if (!normalizedFile.startsWith(normalizedFolder + '/')) return null;
+    relative = normalizedFile.slice(normalizedFolder.length + 1, -3);
+  } else {
+    relative = normalizedFile.slice(0, -3);
+  }
+
+  const direct = parseStrictRoundTrip(relative, format);
+  if (direct) return direct;
+
+  const parts = relative.split('/');
+  if (parts.length >= 2 && parts[parts.length - 1] === parts[parts.length - 2]) {
+    return parseStrictRoundTrip(parts.slice(0, -1).join('/'), format);
+  }
+
+  return null;
+}
+
+function parseStrictRoundTrip(candidate: string, format: string): moment.Moment | null {
+  const parsed = parseDate(candidate, format);
+  if (!parsed) return null;
+  return normalizePath(parsed.format(format)) === candidate ? parsed : null;
 }
 
 /**

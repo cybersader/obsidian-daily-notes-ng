@@ -7,6 +7,7 @@ import type { TemplateEngine } from '../templates/TemplateEngine';
 import type { TemplaterBridge } from '../templates/TemplaterBridge';
 import { buildTemplateContext } from '../templates/templateVariables';
 import { DEFAULT_BASE_MOC_TEMPLATE } from '../constants';
+import { parseNotePath } from './dateUtils';
 import type { DebugLog } from '../utils/debug';
 
 /** Resolve per-journal override vs global setting. */
@@ -94,9 +95,10 @@ export class PeriodicNoteManager {
     await this.ensureFolderExists(folder);
     await this.ensureBaseMoc(folder, journal);
 
-    // In folder-note mode, also create the note's subfolder
-    if (useFolderNotes) {
-      await this.ensureFolderExists(normalizePath(`${folder}/${filename}`));
+    // Ensure date-format subfolders and any folder-note directory exist
+    const parentDir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    if (parentDir && parentDir !== folder) {
+      await this.ensureFolderExists(parentDir);
     }
 
     let content = '';
@@ -104,7 +106,7 @@ export class PeriodicNoteManager {
     // Apply template if configured
     if (journal.templatePath) {
       const personName = this.journalResolver.getCurrentPersonName();
-      const context = buildTemplateContext(filename, date, personName ?? undefined);
+      const context = buildTemplateContext(this.extractNoteTitle(filename), date, personName ?? undefined);
       const useTemplater = resolve(journal.useTemplater, this.settings.templates.useTemplater);
 
       if (useTemplater && this.templaterBridge.isAvailable()) {
@@ -176,27 +178,28 @@ export class PeriodicNoteManager {
     const folderObj = this.app.vault.getAbstractFileByPath(folder);
     if (!(folderObj instanceof TFolder)) return [];
 
-    const useFolderNotes = resolve(journal.folderNoteMode, this.settings.folderNotes.enabled);
     const notes: TFile[] = [];
-
-    if (useFolderNotes) {
-      for (const child of folderObj.children) {
-        if (child instanceof TFolder) {
-          const noteFile = child.children.find(
-            (f): f is TFile => f instanceof TFile && f.basename === child.name && f.extension === 'md'
-          );
-          if (noteFile) notes.push(noteFile);
-        }
-      }
-    }
-
-    for (const child of folderObj.children) {
-      if (child instanceof TFile && child.extension === 'md' && !notes.includes(child)) {
-        notes.push(child);
-      }
-    }
-
+    this.collectMatchingNotes(folderObj, folder, journal.format, notes);
     return notes;
+  }
+
+  private collectMatchingNotes(
+    dir: TFolder,
+    rootFolder: string,
+    format: string,
+    results: TFile[]
+  ): void {
+    for (const child of dir.children) {
+      if (child instanceof TFolder) {
+        this.collectMatchingNotes(child, rootFolder, format, results);
+      } else if (
+        child instanceof TFile &&
+        child.extension === 'md' &&
+        parseNotePath(child.path, rootFolder, format) !== null
+      ) {
+        results.push(child);
+      }
+    }
   }
 
   /**
@@ -211,11 +214,17 @@ export class PeriodicNoteManager {
     return resolve(journal.autoGenerateBaseMoc, this.settings.folderNotes.autoGenerateBaseMoc);
   }
 
+  private extractNoteTitle(filename: string): string {
+    const clean = normalizePath(filename);
+    return clean.split('/').pop() ?? clean;
+  }
+
   private resolveNotePath(folder: string, filename: string, useFolderNotes: boolean): string {
+    const clean = normalizePath(filename);
     if (useFolderNotes) {
-      return normalizePath(`${folder}/${filename}/${filename}.md`);
+      return normalizePath(`${folder}/${clean}/${this.extractNoteTitle(clean)}.md`);
     }
-    return normalizePath(`${folder}/${filename}.md`);
+    return normalizePath(`${folder}/${clean}.md`);
   }
 
   private findExistingNote(folder: string, filename: string, useFolderNotes: boolean): TFile | null {
@@ -223,9 +232,7 @@ export class PeriodicNoteManager {
     const primary = this.app.vault.getAbstractFileByPath(primaryPath);
     if (primary instanceof TFile) return primary;
 
-    const fallbackPath = useFolderNotes
-      ? normalizePath(`${folder}/${filename}.md`)
-      : normalizePath(`${folder}/${filename}/${filename}.md`);
+    const fallbackPath = this.resolveNotePath(folder, filename, !useFolderNotes);
     const fallback = this.app.vault.getAbstractFileByPath(fallbackPath);
     if (fallback instanceof TFile) return fallback;
 

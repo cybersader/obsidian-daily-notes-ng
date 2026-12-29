@@ -498,4 +498,223 @@ describe('PeriodicNoteManager', () => {
     );
     expect(vault.getContent('Journal/Daily/2026-03-24.md')).toContain('dnngId: from-template');
   });
+
+  describe('date formats containing subfolders', () => {
+    test('creates parent year and month folders for the first note of a new year and month in flat mode', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      const journal = makeJournal({ format: 'YYYY/MM/YYYY-MM-DD' });
+
+      const file = await manager.openPeriodicNote(moment('2027-01-01', 'YYYY-MM-DD', true), journal);
+      expect(file).not.toBeNull();
+      expect(file!.path).toBe('Journal/Daily/2027/01/2027-01-01.md');
+      expect(vault.getFolderPaths()).toEqual([
+        'Journal',
+        'Journal/Daily',
+        'Journal/Daily/2027',
+        'Journal/Daily/2027/01',
+      ]);
+      expect(vault.openedFiles).toEqual([file]);
+    });
+
+    test('places folder-note inside the leaf date directory without repeating subfolders', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: true, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      const journal = makeJournal({
+        folder: 'Journal',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        folderNoteMode: true,
+      });
+
+      const file = await manager.openPeriodicNote(moment('2026-12-29', 'YYYY-MM-DD', true), journal);
+      expect(file).not.toBeNull();
+      expect(file!.path).toBe('Journal/2026/12/2026-12-29/2026-12-29.md');
+      expect(vault.getContent('Journal/2026/12/2026-12-29/2026-12-29.md')).toBe('');
+    });
+
+    test('finds existing flat and folder-note fallback notes for subfolder formats without overwriting', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      const existingFlat = vault.seedFile('Journal/2026/12/2026-12-28.md', 'Existing flat content');
+      const existingFolderNote = vault.seedFile(
+        'Journal/2026/12/2026-12-29/2026-12-29.md',
+        'Existing folder-note content'
+      );
+
+      const folderModeJournal = makeJournal({
+        folder: 'Journal',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        folderNoteMode: true,
+      });
+      const flatModeJournal = makeJournal({
+        folder: 'Journal',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        folderNoteMode: false,
+      });
+
+      const foundFlat = await manager.openPeriodicNote(
+        moment('2026-12-28', 'YYYY-MM-DD', true),
+        folderModeJournal
+      );
+      expect(foundFlat).toBe(existingFlat);
+      expect(vault.getContent('Journal/2026/12/2026-12-28.md')).toBe('Existing flat content');
+
+      const foundFolderNote = await manager.openPeriodicNote(
+        moment('2026-12-29', 'YYYY-MM-DD', true),
+        flatModeJournal
+      );
+      expect(foundFolderNote).toBe(existingFolderNote);
+      expect(vault.getContent('Journal/2026/12/2026-12-29/2026-12-29.md')).toBe(
+        'Existing folder-note content'
+      );
+      expect(vault.createCalls).toHaveLength(0);
+    });
+
+    test('keeps same month in different years distinct for YYYY/[M]MM', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      const mar2024 = vault.seedFile('Journal/Monthly/2024/M03.md', 'March 2024');
+      const mar2026 = vault.seedFile('Journal/Monthly/2026/M03.md', 'March 2026');
+
+      const journal = makeJournal({
+        id: 'monthly-1',
+        name: 'Monthly',
+        periodicity: 'monthly',
+        folder: 'Journal/Monthly',
+        format: 'YYYY/[M]MM',
+      });
+
+      expect(await manager.openPeriodicNote(moment('2024-03-01', 'YYYY-MM-DD', true), journal)).toBe(mar2024);
+      expect(await manager.openPeriodicNote(moment('2026-03-01', 'YYYY-MM-DD', true), journal)).toBe(mar2026);
+      expect(vault.getContent('Journal/Monthly/2024/M03.md')).toBe('March 2024');
+      expect(vault.getContent('Journal/Monthly/2026/M03.md')).toBe('March 2026');
+      expect(vault.createCalls).toHaveLength(0);
+
+      const allPaths = manager.getAllNotes(journal).map((f) => f.path).sort();
+      expect(allPaths).toEqual([
+        'Journal/Monthly/2024/M03.md',
+        'Journal/Monthly/2026/M03.md',
+      ]);
+    });
+
+    test('handles simultaneous opens for subfolder formats without racing on folders or files', async () => {
+      const { vault, manager } = createHarness(
+        {
+          folderNotes: { enabled: false, autoGenerateBaseMoc: true, baseMocTemplate: '' },
+          identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+        },
+        { createDelayMs: 20, createFolderDelayMs: 15 }
+      );
+      const journal = makeJournal({ format: 'YYYY/MM/YYYY-MM-DD' });
+
+      const jan1 = moment('2027-01-01', 'YYYY-MM-DD', true);
+      const jan2 = moment('2027-01-02', 'YYYY-MM-DD', true);
+
+      const [first, duplicate, secondDay] = await Promise.all([
+        manager.openPeriodicNote(jan1, journal),
+        manager.openPeriodicNote(jan1, journal),
+        manager.openPeriodicNote(jan2, journal),
+      ]);
+
+      expect(first?.path).toBe('Journal/Daily/2027/01/2027-01-01.md');
+      expect(duplicate).toBe(first);
+      expect(secondDay?.path).toBe('Journal/Daily/2027/01/2027-01-02.md');
+      expect(
+        vault.createCalls.filter((c) => c.path === 'Journal/Daily/2027/01/2027-01-01.md')
+      ).toHaveLength(1);
+    });
+
+    test('getAllNotes finds nested periodic notes and excludes attachments and unrelated notes', () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: true, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+      });
+      vault.seedFile('Journal/Daily/2025/12/2025-12-31.md', 'flat dec 31');
+      vault.seedFile('Journal/Daily/2026/01/2026-01-01/2026-01-01.md', 'folder-note jan 1');
+      vault.seedFile('Journal/Daily/2026/01/2026-01-01/attachment.md', 'unrelated inside date folder');
+      vault.seedFile('Journal/Daily/2026/01/meeting-notes.md', 'unrelated note inside month folder');
+      vault.seedFile('Journal/Daily/2026/01/photo.png', 'binary attachment');
+      vault.seedFile('Journal/Daily/2026/01/01.md', 'month folder note, not a daily note');
+      vault.seedFile('Journal/Daily/2025/02/2026-01-05.md', 'mismatched parent folder date');
+
+      const journal = makeJournal({ format: 'YYYY/MM/YYYY-MM-DD', folderNoteMode: true });
+      const allPaths = manager.getAllNotes(journal).map((f) => f.path).sort();
+
+      expect(allPaths).toEqual([
+        'Journal/Daily/2025/12/2025-12-31.md',
+        'Journal/Daily/2026/01/2026-01-01/2026-01-01.md',
+      ]);
+    });
+
+    test('supports bracketed literal text containing a slash in both note modes', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      const flatJournal = makeJournal({
+        folder: 'Journal',
+        format: 'YYYY/[archive/daily]/YYYY-MM-DD',
+        folderNoteMode: false,
+      });
+      const folderJournal = makeJournal({
+        folder: 'Journal',
+        format: 'YYYY/[archive/daily]/YYYY-MM-DD',
+        folderNoteMode: true,
+      });
+
+      const flatNote = await manager.openPeriodicNote(
+        moment('2026-12-29', 'YYYY-MM-DD', true),
+        flatJournal
+      );
+      const folderNote = await manager.openPeriodicNote(
+        moment('2026-12-30', 'YYYY-MM-DD', true),
+        folderJournal
+      );
+      vault.seedFile('Journal/2026/other/daily/2026-12-31.md', 'wrong literal folder');
+
+      expect(flatNote?.path).toBe('Journal/2026/archive/daily/2026-12-29.md');
+      expect(folderNote?.path).toBe('Journal/2026/archive/daily/2026-12-30/2026-12-30.md');
+      expect(manager.getAllNotes(flatJournal).map((f) => f.path).sort()).toEqual([
+        'Journal/2026/archive/daily/2026-12-29.md',
+        'Journal/2026/archive/daily/2026-12-30/2026-12-30.md',
+      ]);
+    });
+
+    test('sets template {{title}} to the leaf note basename rather than the subfolder path', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      vault.seedFile('Templates/Note.md', '# {{title}} ({{date}})\n');
+
+      const daily = makeJournal({
+        folder: 'Journal/Daily',
+        format: 'YYYY/MM/YYYY-MM-DD',
+        templatePath: 'Templates/Note.md',
+      });
+      const monthly = makeJournal({
+        id: 'monthly-1',
+        name: 'Monthly',
+        periodicity: 'monthly',
+        folder: 'Journal/Monthly',
+        format: 'YYYY/[M]MM',
+        templatePath: 'Templates/Note.md',
+      });
+
+      await manager.openPeriodicNote(moment('2026-12-29', 'YYYY-MM-DD', true), daily);
+      await manager.openPeriodicNote(moment('2026-03-01', 'YYYY-MM-DD', true), monthly);
+
+      expect(vault.getContent('Journal/Daily/2026/12/2026-12-29.md')).toBe(
+        '# 2026-12-29 (2026-12-29)\n'
+      );
+      expect(vault.getContent('Journal/Monthly/2026/M03.md')).toBe('# M03 (2026-03-01)\n');
+    });
+  });
 });
