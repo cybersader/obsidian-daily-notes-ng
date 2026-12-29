@@ -93,7 +93,7 @@ export default class DailyNotesNGPlugin extends Plugin {
     this.addSettingTab(new DailyNotesNGSettingsTab(this.app, this));
 
     // Ribbon icon — open today's note (primary action)
-    this.addRibbonIcon('calendar-check', 'Daily Notes NG: Open today', () => {
+    this.addRibbonIcon('calendar-check', 'Open today\'s daily note', () => {
       const journals = this.journalResolver.getJournalsForPeriodicity('daily');
       if (journals.length === 1) {
         this.periodicManager.openPeriodicNote((window as any).moment(), journals[0]);

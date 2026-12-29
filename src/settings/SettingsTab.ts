@@ -254,7 +254,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
       .setDesc('Lucide icon name (e.g., book, notebook, pen-line). Browse at lucide.dev')
       .addText((text) => {
         text
-          .setPlaceholder('calendar')
+          .setPlaceholder('Default: calendar')
           .setValue(journal.icon ?? '')
           .onChange(async (value) => {
             journal.icon = value || undefined;
@@ -299,7 +299,15 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     // Format
     new Setting(content)
       .setName('Date format')
-      .setDesc('Format for filenames. Examples: YYYY-MM-DD (daily), gggg-[W]WW (weekly), YYYY-MM (monthly).')
+      .setDesc(createFragment((frag) => {
+        frag.appendText('Format for filenames. Examples: ');
+        frag.createEl('code').appendText('YYYY-MM-DD');
+        frag.appendText(' (daily), ');
+        frag.createEl('code').appendText('gggg-[W]WW');
+        frag.appendText(' (weekly), ');
+        frag.createEl('code').appendText('YYYY-MM');
+        frag.appendText(' (monthly).');
+      }))
       .addText((text) =>
         text.setValue(journal.format).onChange(async (value) => {
           journal.format = value;
@@ -544,7 +552,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Show week numbers')
-      .setDesc('Display ISO week numbers along the left edge of the calendar')
+      .setDesc('Display week numbers along the left edge of the calendar')
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.calendar.showWeekNumbers).onChange(async (value) => {
           this.plugin.settings.calendar.showWeekNumbers = value;
@@ -679,7 +687,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('UUID property name')
-      .setDesc('Frontmatter property for stable note IDs (empty to disable)')
+      .setDesc('Frontmatter property for a stable note ID (empty to disable)')
       .addText((text) =>
         text.setValue(this.plugin.settings.identity.noteUuidProperty).onChange(async (value) => {
           this.plugin.settings.identity.noteUuidProperty = value;
@@ -688,7 +696,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Auto-generate UUIDs')
+      .setName('Auto-generate UUID')
       .setDesc('Automatically assign a unique ID to each new periodic note. Survives renames and moves.')
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.identity.noteUuidAutoGenerate).onChange(async (value) => {
@@ -892,36 +900,47 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Set up mobile toolbar')
-      .setDesc('Get quick access to Daily Notes NG commands on mobile')
+      .setDesc('Get quick access to periodic note commands on mobile')
       .addButton((btn) =>
         btn.setButtonText('How to set up').onClick(() => {
           const modal = new Modal(this.app);
           modal.titleEl.setText('Mobile quick access');
           const { contentEl } = modal;
 
-          contentEl.createEl('h3', { text: 'Ribbon menu (hamburger)' });
+          new Setting(contentEl).setName('Ribbon menu (hamburger)').setHeading();
           contentEl.createEl('p', {
             text: 'The calendar icon is already in your ribbon menu. Tap the \u2261 menu at the bottom right to find it.',
           });
 
-          contentEl.createEl('h3', { text: 'Keyboard toolbar' });
+          new Setting(contentEl).setName('Keyboard toolbar').setHeading();
           contentEl.createEl('p', {
             text: 'To add commands to the keyboard toolbar above your keyboard:',
           });
           const steps = contentEl.createEl('ol');
-          steps.createEl('li', { text: 'Go to Settings \u2192 Toolbar' });
+          const toolbarStep = steps.createEl('li');
+          toolbarStep.appendText('Go to ');
+          toolbarStep.createEl('strong', { text: 'Settings' });
+          toolbarStep.appendText(' \u2192 ');
+          toolbarStep.createEl('strong', { text: 'Toolbar' });
           steps.createEl('li', { text: 'Tap the + button' });
-          steps.createEl('li', { text: 'Search for "Daily Notes"' });
-          steps.createEl('li', { text: 'Add "Open today\'s daily note" or other commands' });
+          steps.createEl('li', { text: 'Search for "daily notes"' });
+          const addStep = steps.createEl('li');
+          addStep.appendText('Add ');
+          addStep.createEl('strong', { text: 'Open today\'s daily note' });
+          addStep.appendText(' or other commands');
 
-          contentEl.createEl('h3', { text: 'Reorder ribbon icons' });
-          contentEl.createEl('p', {
-            text: 'Settings \u2192 Appearance \u2192 Ribbon menu \u2014 drag to reorder.',
-          });
+          new Setting(contentEl).setName('Reorder ribbon icons').setHeading();
+          const reorderEl = contentEl.createEl('p');
+          reorderEl.createEl('strong', { text: 'Settings' });
+          reorderEl.appendText(' \u2192 ');
+          reorderEl.createEl('strong', { text: 'Appearance' });
+          reorderEl.appendText(' \u2192 ');
+          reorderEl.createEl('strong', { text: 'Ribbon menu' });
+          reorderEl.appendText(' \u2014 drag to reorder.');
 
-          contentEl.createEl('h3', { text: 'Advanced: Commander plugin' });
+          new Setting(contentEl).setName('Commander plugin (advanced)').setHeading();
           contentEl.createEl('p', {
-            text: 'Install the Commander community plugin for full toolbar customization, custom menus, and swipe gestures.',
+            text: 'Commander is a community plugin for full toolbar customization, custom menus, and swipe gestures.',
           });
 
           modal.open();
