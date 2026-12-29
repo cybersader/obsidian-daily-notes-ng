@@ -552,7 +552,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Show week numbers')
-      .setDesc('Display week numbers along the left edge of the calendar')
+      .setDesc('Display ISO week numbers along the left edge of the calendar')
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.calendar.showWeekNumbers).onChange(async (value) => {
           this.plugin.settings.calendar.showWeekNumbers = value;
@@ -687,7 +687,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('UUID property name')
-      .setDesc('Frontmatter property for a stable note ID (empty to disable)')
+      .setDesc('Frontmatter property for stable note IDs (empty to disable)')
       .addText((text) =>
         text.setValue(this.plugin.settings.identity.noteUuidProperty).onChange(async (value) => {
           this.plugin.settings.identity.noteUuidProperty = value;
@@ -696,7 +696,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Auto-generate UUID')
+      .setName('Auto-generate UUIDs')
       .setDesc('Automatically assign a unique ID to each new periodic note. Survives renames and moves.')
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.identity.noteUuidAutoGenerate).onChange(async (value) => {
@@ -900,7 +900,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Set up mobile toolbar')
-      .setDesc('Get quick access to periodic note commands on mobile')
+      .setDesc('Get quick access to Daily Notes NG commands on mobile')
       .addButton((btn) =>
         btn.setButtonText('How to set up').onClick(() => {
           const modal = new Modal(this.app);
@@ -938,9 +938,9 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
           reorderEl.createEl('strong', { text: 'Ribbon menu' });
           reorderEl.appendText(' \u2014 drag to reorder.');
 
-          new Setting(contentEl).setName('Commander plugin (advanced)').setHeading();
+          new Setting(contentEl).setName('Advanced: Commander plugin').setHeading();
           contentEl.createEl('p', {
-            text: 'Commander is a community plugin for full toolbar customization, custom menus, and swipe gestures.',
+            text: 'Install the Commander community plugin for full toolbar customization, custom menus, and swipe gestures.',
           });
 
           modal.open();
