@@ -5,7 +5,7 @@
 <h1 align="center">Daily Notes NG</h1>
 
 <p align="center">
-  <strong>Periodic notes plugin for <a href="https://obsidian.md">Obsidian</a></strong><br>
+  <strong>Next-generation daily notes for <a href="https://obsidian.md">Obsidian</a></strong><br>
   Named journals, multi-user identity, folder-note mode, templates, and natural language dates
 </p>
 
@@ -17,7 +17,7 @@
 
 ---
 
-> **Early development:** Daily Notes NG is actively maintained, and some features listed below are planned and not built yet. Bug reports and feature requests are welcome on [GitHub Issues](https://github.com/cybersader/obsidian-daily-notes-ng/issues).
+> **Early development:** Features are being built and APIs may change, and some features listed below are planned and not built yet. I use this plugin daily in my own vaults, so it will be maintained. Bug reports and feature requests are welcome on [GitHub Issues](https://github.com/cybersader/obsidian-daily-notes-ng/issues).
 
 ## Why Daily Notes NG?
 
