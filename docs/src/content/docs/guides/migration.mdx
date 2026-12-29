@@ -1,24 +1,29 @@
 ---
 title: Migration from Periodic Notes
-description: How to migrate from the abandoned Periodic Notes plugin
+description: How to migrate manually from the Periodic Notes plugin and current compatibility status
 ---
 
-If you're currently using the Periodic Notes plugin by Liam Cain, Daily Notes NG can import your existing settings.
+:::caution[Automatic import and compatibility layer: planned, not built yet]
+Automatic settings import from Liam Cain's Periodic Notes plugin and compatibility with plugins that use `obsidian-daily-notes-interface` are **planned and not built yet**. Today, you migrate your folder, format, and template settings manually.
+:::
 
-## Automatic import
+## Manual migration (works today)
 
-1. Install and enable Daily Notes NG
-2. If Periodic Notes is detected, the plugin will offer to import its settings
-3. Your folder paths, date formats, and template paths will be preserved
+Your existing periodic note files do not need to be moved or modified.
 
-## Manual migration
+1. Open **Settings > Periodic Notes** and note the folder, date format, and template path for each periodicity you use (daily, weekly, monthly, quarterly, yearly).
+2. Install and enable **Daily Notes NG**, then open **Settings > Daily Notes NG > Journals**.
+3. Five default global journals (**Daily**, **Weekly**, **Monthly**, **Quarterly**, **Yearly**) are already created for you. Enable the ones you use and enter your existing folder, date format, and template path on each card.
+4. Disable the old **Periodic Notes** plugin (and Obsidian's built-in **Daily notes** core plugin if you do not want duplicate commands or ribbon icons).
 
-1. Note your current Periodic Notes settings (folder, format, template for each periodicity)
-2. Enter the same values in Daily Notes NG settings
-3. Disable the old Periodic Notes plugin
+## Automatic import (planned, not built yet)
 
-## Compatibility
+A placeholder compatibility module (`src/compat/PeriodicNotesCompat.ts`) exists in the codebase, but it is not connected to the plugin and does not import settings yet. Daily Notes NG does not offer an import prompt when Periodic Notes is installed.
 
-- Your existing periodic notes files are not modified
-- Other plugins that use `obsidian-daily-notes-interface` will detect Daily Notes NG settings
-- Calendar clicking behavior works the same way
+Note: Upgrading from an older version of **Daily Notes NG** itself (which used an earlier `settings.periodic` schema) *does* migrate automatically to the current `journals` format on load.
+
+## Compatibility notes
+
+- **Existing note files:** Daily Notes NG opens your existing notes in place without renaming or modifying them (as long as the journal's folder and date format match your existing files).
+- **Plugins using `obsidian-daily-notes-interface`:** Planned, not built yet. The compatibility adapter (`src/compat/DailyNotesInterfaceCompat.ts`) is not wired into `src/main.ts`, so other plugins that rely on `obsidian-daily-notes-interface` will not detect Daily Notes NG settings automatically today.
+- **Calendar sidebar:** Planned, not built yet. Daily Notes NG does not replace the Calendar plugin's interactive month grid yet. To open today's note or move to previous and next periods today, use the left-ribbon button (**Daily Notes NG: Open today**) and the [Command Palette commands](/obsidian-daily-notes-ng/reference/commands/).

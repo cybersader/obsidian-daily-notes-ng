@@ -6,7 +6,7 @@ sidebar:
   label: Journals (periodic notes)
 ---
 
-Daily Notes NG uses **named journals** — each journal is a destination for periodic notes with its own folder, template, date format, and ownership scope. This replaces the traditional "one folder per periodicity" model.
+Daily Notes NG organizes periodic notes into **named journals**. Each journal is a separate destination with its own folder, template, filename date format, periodicity, and ownership scope, so you are not limited to one folder per time period.
 
 ## What is a journal?
 
@@ -14,32 +14,39 @@ A journal definition includes:
 
 | Field | Description | Example |
 |-------|-------------|---------|
-| **Name** | Human-readable label | "Personal", "Work standup" |
-| **Periodicity** | How often: daily, weekly, monthly, quarterly, yearly | `daily` |
-| **Folder** | Where notes are created | `Journal/Alice/Daily` |
-| **Format** | Moment.js date format for filenames | `YYYY-MM-DD` |
-| **Template** | Path to template file | `Templates/Standup.md` |
-| **Scope** | Who can use it: global, person, or group | `person` |
-| **Owner** | Person or group note path (for non-global scopes) | `People/Alice.md` |
+| **Name** | Display label shown in settings and the journal picker | `Personal`, `Work standup` |
+| **Icon** | Lucide icon name (previews in settings; not yet shown in the journal picker) | `book`, `pen-line` |
+| **Periodicity** | How often notes are created: `daily`, `weekly`, `monthly`, `quarterly`, or `yearly` | `daily` |
+| **Folder** | Destination folder for notes (supports `{{person}}` interpolation) | `Journal/Alice/Daily` |
+| **Date format** | Moment.js format string for filenames | `YYYY-MM-DD` |
+| **Template** | Vault path to a markdown template file | `Templates/Standup.md` |
+| **Scope** | Who can see and use this journal: `global`, `person`, or `group` | `person` |
+| **Owner** | Person or group note path (shown for `person` and `group` scopes) | `People/Alice.md` |
+| **Enabled** | Toggle in the journal card header to enable or disable the journal | On |
+
+Each journal card also includes a collapsible **Overrides** section where you can override global settings for that journal (folder-note mode, auto base MOC, Templater usage, creator attribution, and note UUIDs; the frontmatter date overrides listed there belong to the planned [frontmatter dates](/obsidian-daily-notes-ng/features/frontmatter-dates/) feature and do not write dates yet), plus a live **File preview** of the resulting folder tree.
 
 ## Scopes
 
 ### Global journals
-Available to everyone in the vault. No identity system needed.
+
+Global journals are available to everyone in the vault and do not require the identity system.
 
 ```
 { name: "HQ bulletin", scope: "global", folder: "HQ/Bulletin" }
 ```
 
 ### Person journals
-Only visible to the person whose device is registered to the owner note. Requires the [identity system](/obsidian-daily-notes-ng/features/identity/) to be enabled.
+
+Person journals appear only on devices registered to the owner person note. They require the [identity system](/obsidian-daily-notes-ng/features/identity/) to be enabled.
 
 ```
 { name: "Personal", scope: "person", ownerPath: "People/Alice.md", folder: "Journal/Alice/Daily" }
 ```
 
 ### Group journals
-Visible to all members of a [group note](/obsidian-daily-notes-ng/concepts/glossary/#group-note). The plugin resolves group membership recursively (nested groups supported).
+
+Group journals appear for all members of a [group note](/obsidian-daily-notes-ng/concepts/glossary/#group-note). Membership is resolved recursively so groups can contain other groups.
 
 ```
 { name: "Team retro", scope: "group", ownerPath: "People/Dev Team.md", folder: "Teams/Dev/Retro" }
@@ -52,44 +59,46 @@ A user named Alice might have:
 ```
 Journals:
 ├── Personal journal    daily   → Journal/Alice/Daily       (person)
-├── Work standup        daily   ��� Teams/Dev/Standup         (group)
+├── Work standup        daily   → Teams/Dev/Standup         (group)
 ├── Research log        weekly  → Research/Weekly           (person)
-├── HQ bulletin         daily   → HQ/Bulletin              (global)
-└── Monthly review      monthly → Reviews/Monthly          (global)
+├── HQ bulletin         daily   → HQ/Bulletin               (global)
+└── Monthly review      monthly → Reviews/Monthly           (global)
 ```
 
-When Alice triggers "open today's daily note":
-- If she has **one** enabled daily journal → opens it directly
-- If she has **multiple** daily journals (Personal, Work standup, HQ bulletin) → a **[journal picker](#journal-picker)** appears
+When Alice clicks the left-ribbon icon (**Daily Notes NG: Open today**) or runs **Daily Notes NG: Open today's daily note**:
+
+- If she has one enabled daily journal, it opens directly (and is created if it does not exist yet).
+- If she has multiple enabled daily journals (such as Personal, Work standup, and HQ bulletin), the [journal picker](#journal-picker) opens so she can choose one.
 
 ## Journal picker
 
-When multiple journals share the same periodicity, the command palette triggers a fuzzy picker:
+When multiple enabled journals share the same periodicity, the plugin opens a fuzzy search modal:
 
 ```
 Pick a journal...
-├── Personal
+├── Personal (person)
 ├── Work standup (group)
 └── HQ bulletin
 ```
 
-Select one to create or open the note in that journal's folder.
+Selecting a journal creates or opens the periodic note in that journal's folder.
 
 ## Creating a journal
 
-Go to **Settings > Journals > Add journal**, then configure:
+Go to **Settings > Daily Notes NG > Journals**, click **Add journal**, expand the new card, and configure:
 
-1. **Name** — descriptive label
-2. **Periodicity** — daily, weekly, monthly, quarterly, or yearly
-3. **Folder** — where notes go (supports [folder autocomplete](/obsidian-daily-notes-ng/reference/settings/) and [`{{person}}`](/obsidian-daily-notes-ng/features/identity/#per-person-folders-with-person) interpolation)
-4. **Date format** — [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames
-5. **Template** — path to template file (with [file autocomplete](/obsidian-daily-notes-ng/reference/settings/))
-6. **Scope** — global (everyone), person (one user), or group (team members)
-7. **Owner** — select a person or group note (for non-global scopes, with [autocomplete](/obsidian-daily-notes-ng/reference/settings/))
+1. **Name** — Display label for the journal.
+2. **Icon** — Optional Lucide icon name (defaults to `calendar` in the settings preview).
+3. **Periodicity** — `daily`, `weekly`, `monthly`, `quarterly`, or `yearly`.
+4. **Folder** — Destination folder (supports folder autocomplete and [`{{person}}`](/obsidian-daily-notes-ng/features/identity/#per-person-folders-with-person) interpolation).
+5. **Date format** — [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames.
+6. **Template** — Path to a markdown template file (with file autocomplete).
+7. **Scope** — `Global (everyone)`, `Person (one user)`, or `Group (team members)`.
+8. **Owner** — Person or group note path (for non-global scopes, with file autocomplete).
 
 ## Default journals
 
-A fresh install creates 5 global journals matching the traditional periodic notes structure:
+A fresh install creates 5 global journals:
 
 | Name | Periodicity | Folder | Enabled |
 |------|-------------|--------|---------|
@@ -99,36 +108,35 @@ A fresh install creates 5 global journals matching the traditional periodic note
 | Quarterly | quarterly | `Journal/Quarterly` | No |
 | Yearly | yearly | `Journal/Yearly` | No |
 
-Edit, disable, remove, or add new journals for any workflow.
+You can edit, disable, remove, or add journals to match your workflow.
 
-## Migration from old settings
+## Automatic migration from older Daily Notes NG settings
 
-Upgrading from an earlier version? The old per-periodicity config is automatically converted to journal definitions on first load. Your folders, formats, and templates are preserved — no action needed.
+If you upgrade from an earlier version of Daily Notes NG that used the old per-periodicity settings format (`settings.periodic`), the plugin converts those settings into journal definitions automatically on first load while preserving your folders, formats, and templates. (Importing settings from Liam Cain's separate Periodic Notes plugin is planned and not built yet; see the [migration guide](/obsidian-daily-notes-ng/guides/migration/).)
 
 ## Folder-note mode
 
-Enable **[folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/)** to store each periodic note as a folder. Attachments nest under the note:
+Enable [folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/) globally or per journal to store each periodic note inside its own subfolder so attachments stay next to the note:
 
 ```
 Off: Journal/Daily/2026-03-24.md
 On:  Journal/Daily/2026-03-24/2026-03-24.md
 ```
 
-Works with all journals. A `.base` MOC dashboard is auto-generated in each journal folder.
+When **Auto-generate periodic index** is turned on, Daily Notes NG creates a `.base` MOC dashboard file inside each journal's folder.
 
-## Navigation commands
+## Navigation commands and ribbon button
 
-| Command | Behavior |
-|---------|----------|
-| **Open today's daily note** | Opens the note (or shows picker if multiple daily journals) |
-| **Open previous/next** | Navigates within the current journal based on the active file |
+- **Left-ribbon icon (`Daily Notes NG: Open today`):** Opens or creates today's daily note (or opens the journal picker when multiple daily journals are enabled).
+- **Open today's daily note:** Command Palette equivalent of the ribbon icon.
+- **Open previous/next daily, weekly, monthly, quarterly, or yearly note:** Moves backward or forward within the active note's journal, or opens the matching journal relative to today when the active note is not in a journal of that periodicity.
 
-When viewing a note that belongs to a journal, prev/next stays within that journal. See [commands reference](/obsidian-daily-notes-ng/reference/commands/).
+See the [commands reference](/obsidian-daily-notes-ng/reference/commands/) for the complete list of 11 registered commands. Breadcrumb bars, header previous/next buttons, and a status bar date indicator are planned and not built yet.
 
 ## Related pages
 
-- [Multi-user identity](/obsidian-daily-notes-ng/features/identity/) — device registration, person/group scopes
-- [Folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/) — attachment-friendly storage mode
-- [Templates](/obsidian-daily-notes-ng/features/templates/) — template variables and Templater integration
-- [Settings reference](/obsidian-daily-notes-ng/reference/settings/) — full journals settings
+- [Multi-user identity](/obsidian-daily-notes-ng/features/identity/) — device registration, person and group scopes
+- [Folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/) — attachment-friendly storage mode and `.base` indexes
+- [Templates](/obsidian-daily-notes-ng/features/templates/) — built-in template variables and Templater integration
+- [Settings reference](/obsidian-daily-notes-ng/reference/settings/) — full settings table
 - [Glossary](/obsidian-daily-notes-ng/concepts/glossary/) — terminology definitions

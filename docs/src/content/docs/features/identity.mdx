@@ -5,24 +5,28 @@ sidebar:
   order: 7
 ---
 
-Daily Notes NG supports **multi-user environments** where multiple people share the same vault via Obsidian Sync, git, or any file sync service. This is the feature that differentiates Daily Notes NG from every other periodic notes plugin.
+Daily Notes NG includes an optional **multi-user identity** system for vaults shared across multiple people via Obsidian Sync, git, or another file sync tool.
 
-> **New to the terminology?** See the [glossary](/obsidian-daily-notes-ng/concepts/glossary/) for definitions of [device ID](/obsidian-daily-notes-ng/concepts/glossary/#device-id), [person note](/obsidian-daily-notes-ng/concepts/glossary/#person-note), [resolution chain](/obsidian-daily-notes-ng/concepts/glossary/#resolution-chain), and other terms.
+:::note[Feature status]
+Device registration, person and group journal scoping, `{{person}}` folder interpolation, creator attribution, and note UUID generation work today. Per-person frontmatter `periodic` overrides, per-person `timezone`, and per-device local preferences are **planned and not built yet**.
+:::
+
+> **New to the terminology?** See the [glossary](/obsidian-daily-notes-ng/concepts/glossary/) for definitions of [device ID](/obsidian-daily-notes-ng/concepts/glossary/#device-id), [person note](/obsidian-daily-notes-ng/concepts/glossary/#person-note), [journal resolver](/obsidian-daily-notes-ng/concepts/glossary/#journal-resolver), and other terms.
 
 ## The problem
 
-In a shared vault, everyone's daily notes go to the same folder (`Journal/Daily/`). There's no way to know *who* created a note, route notes to per-person folders, or apply different templates per person. You end up with:
+In a shared vault, everyone's daily notes would otherwise land in the same folder (`Journal/Daily/`), making it hard to tell who wrote a note or to let two people keep separate notes for the same date:
 
 ```
 Journal/Daily/
-├── 2026-03-24.md    ← Who wrote this? Alice? Bob?
-├── 2026-03-23.md    ← Can't have two people's notes for the same day
+├── 2026-03-24.md    ← Who wrote this? Alice or Bob?
+├── 2026-03-23.md    ← Cannot keep separate notes for the same date in one folder
 └── ...
 ```
 
-## The solution
+## How multi-user identity works
 
-Daily Notes NG assigns each device a unique ID and maps it to a [person note](/obsidian-daily-notes-ng/concepts/glossary/#person-note). From that mapping, the plugin resolves per-person folders, templates, and creator attribution.
+Daily Notes NG assigns each Obsidian installation a unique device ID stored in `localStorage` and maps that ID to a [person note](/obsidian-daily-notes-ng/concepts/glossary/#person-note). Using that mapping, the plugin filters person-scoped and group-scoped journals, expands `{{person}}` in folder paths and templates, and adds creator attribution to new periodic notes.
 
 ```mermaid
 graph LR
@@ -37,99 +41,90 @@ graph LR
     style B1 fill:#2d1854,color:#c4b5fd
 ```
 
-Result:
+Result with `Journal/{{person}}/Daily` and creator attribution enabled:
 
 ```
 Journal/
 ├── Alice Smith/
 │   └── Daily/
-│       ├── 2026-03-24.md    ← creator: [[Alice Smith]]
+│       ├── 2026-03-24.md    ← creator: ["[[Alice Smith]]"]
 │       └── 2026-03-23.md
 └── Bob Jones/
     └── Daily/
-        ├── 2026-03-24.md    ← creator: [[Bob Jones]]
+        ├── 2026-03-24.md    ← creator: ["[[Bob Jones]]"]
         └── 2026-03-23.md
 ```
 
 ## Setting up person notes
 
-Create a markdown note with `type: person` in its frontmatter. This is how the plugin identifies who someone is:
+Create a markdown note with `type: person` in its frontmatter:
 
 ```yaml
 ---
 type: person
 title: Alice Smith
-timezone: America/New_York
-periodic:
-  daily:
-    folder: Journal/Alice Smith/Daily
-    templatePath: Templates/Alice Daily.md
-  weekly:
-    folder: Journal/Alice Smith/Weekly
 ---
 ```
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `type` | Yes | Must be `person` (or your [custom type value](#enterprise-configuration)) |
-| `title` | No | Display name (falls back to filename) |
-| `timezone` | No | IANA timezone for this person |
-| `periodic` | No | Per-person [periodic config](/obsidian-daily-notes-ng/concepts/glossary/#periodic-config) overrides |
-
-The `periodic` block is optional. If omitted, this person uses the vault-wide periodic settings (with [person interpolation](#per-person-folders-with-person) if configured).
+| Field | Required | Status | Description |
+|-------|----------|--------|-------------|
+| `type` | Yes | Works today | Must be `person` (or your [custom type value](#enterprise-configuration)). |
+| `title` | No | Works today | Display name used for `{{person}}` interpolation and templates. Falls back to the note filename if omitted. |
+| `timezone` | No | Planned, not built yet | Parsed from frontmatter by `PersonNoteService`, but not used for date calculations yet. |
+| `periodic` | No | Planned, not built yet | Parsed from frontmatter by `PersonNoteService`, but ignored by `JournalResolver` and `PeriodicNoteManager`. To give a person their own folder or template today, create a person-scoped journal or use `{{person}}` in a journal's folder path. |
 
 ## Registering a device
 
-1. Open **Settings > Daily Notes NG > Identity**
-2. Toggle **Enable multi-user identity**
-3. In "Register this device", enter the path to your person note (e.g., `People/Alice Smith.md`)
-4. Click **Register**
+1. Open **Settings > Daily Notes NG > Identity**.
+2. Turn on **Enable multi-user identity**.
+3. In **Register this device**, select or enter the path to your person note (for example, `People/Alice Smith.md`).
+4. Click **Register**.
 
-Your device now appears in the registered devices table with its auto-detected name, associated person, and last-seen timestamp.
+Your device then appears under **Registered devices** with its detected platform name, person note path, and last-seen date.
 
-> **Tip**: Each device gets a unique UUID stored in `localStorage` — it's never synced. So Alice's laptop and Alice's phone can both map to the same person note, and the plugin knows they're both Alice.
+> **Tip:** Each device generates its own UUID in `localStorage`, which is never synced. Alice's laptop and Alice's phone can both register to `People/Alice Smith.md`, and both devices are recognized as Alice.
 
 ## Per-person folders with `{{person}}`
 
-The simplest multi-user setup: use the `{{person}}` placeholder in your vault-wide folder paths.
+You can include `{{person}}` in any journal's folder path under **Settings > Daily Notes NG > Journals** (expand a journal card and edit **Folder**):
 
-**Settings > Periodic notes > Daily folder:**
 ```
 Journal/{{person}}/Daily
 ```
 
-This resolves based on who's using the device:
+The placeholder resolves based on the person registered on the current device:
+
 - On Alice's Mac: `Journal/Alice Smith/Daily`
 - On Bob's PC: `Journal/Bob Jones/Daily`
-- On an unregistered device: `Journal/Daily` (placeholder stripped)
+- On an unregistered device (or when identity is off): `Journal/Daily` (the unresolved placeholder is stripped)
 
-This works for all periodicities: daily, weekly, monthly, quarterly, yearly.
+This works for daily, weekly, monthly, quarterly, and yearly journals.
 
 ## Creator attribution
 
-When enabled, every new periodic note automatically gets a frontmatter field linking to the creator's person note:
+When **Enable multi-user identity** and **Auto-set creator on new notes** are both turned on, every newly created periodic note gets a frontmatter list property linking to the current device's person note:
 
 ```yaml
 ---
-creator: "[[Alice Smith]]"
-date created: 2026-03-24
+creator:
+  - "[[Alice Smith]]"
 dnngId: ecb819f0-339f-493d-bdeb-251b665c036f
 ---
 ```
 
-**Settings:**
-- **Auto-set creator on new notes** — toggle on/off
-- **Creator field name** — default: `creator`
+Relevant settings under **Settings > Daily Notes NG > Identity > Attribution**:
 
-This enables Dataview/Bases queries like "show me all notes I created this week."
+- **Auto-set creator on new notes** (default: `false`) — Turns creator attribution on or off globally. You can also turn it off for an individual journal under that journal card's **Overrides** section (note that turning the per-journal override on currently still requires the global **Auto-set creator on new notes** setting to be on).
+- **Creator field name** (default: `creator`) — Frontmatter property name used to store the link (registered with Obsidian as a `multitext` property on load).
 
 ## Note UUIDs
 
-Each periodic note can receive a stable UUID in frontmatter (default property: `dnngId`). UUIDs survive file renames and moves, enabling reliable cross-references even as your vault evolves.
+Daily Notes NG can assign a stable UUID v4 in frontmatter (default property: `dnngId`) when a new periodic note is created, so references survive file renames and moves.
 
-**Settings:**
-- **UUID property name** — default: `dnngId` (empty to disable)
-- **Auto-generate UUIDs** — toggle on/off
+Relevant settings under **Settings > Daily Notes NG > Identity > Note identity** (visible when multi-user identity is enabled, and also overridable per journal):
+
+- **UUID property name** (default: `dnngId`) — Frontmatter key for the note ID. Leave empty to disable UUID generation.
+- **Auto-generate UUIDs** (default: `true`) — Automatically adds a UUID when creating a new periodic note. Because this defaults to `true`, new periodic notes receive a `dnngId` even while multi-user identity is turned off, unless disabled per journal or after opening the Identity settings.
 
 ## Group notes
 
@@ -146,16 +141,13 @@ members:
 ---
 ```
 
-Groups support **nesting**: a group can contain other groups. The plugin resolves all members recursively with cycle detection (max depth 10) and deduplication.
+Groups support nesting: a group's `members` list can contain wikilinks to other group notes. `GroupRegistry` resolves members recursively with cycle detection, deduplication, and a maximum nesting depth of 10.
 
-Use groups for:
-- Group-scoped [journals](/obsidian-daily-notes-ng/features/periodic-notes/#group-journals) (e.g., "Team retro")
-- Team-scoped Dataview/Bases queries
-- Shared journal entries attributed to group members
+Use group notes to control visibility for [group-scoped journals](/obsidian-daily-notes-ng/features/periodic-notes/#group-journals) (such as a shared team standup or weekly retro).
 
 ## How identity interacts with journals
 
-The identity system controls **which journals each device can see**. The [journal resolver](/obsidian-daily-notes-ng/concepts/glossary/#journal-resolver) filters the journal list:
+The identity system controls which journals each device can see. The [journal resolver](/obsidian-daily-notes-ng/concepts/glossary/#journal-resolver) filters the full journal list like this:
 
 ```mermaid
 flowchart LR
@@ -171,53 +163,39 @@ flowchart LR
     style OnlyGlobal fill:#d97706,color:#fff
 ```
 
-This is simpler than a layered override system — each journal is a complete, standalone definition. If Alice needs different settings than the global "Daily" journal, she creates her own person-scoped "Alice daily" journal with its own folder and template.
-
-**Example**: Alice's person note sets `daily.folder` to `Journal/Alice/Daily`. Bob has no overrides. The vault-wide config is `Journal/Daily`.
-- On Alice's device: daily notes go to `Journal/Alice/Daily` (layer 2 overrides layer 4)
-- On Bob's device: daily notes go to `Journal/Daily` (layer 4, no overrides)
-- The format (`YYYY-MM-DD`) and template come from layer 4 for both (not overridden)
+Each journal is a complete, standalone definition rather than a layered override chain. If Alice wants a different folder or template from the global **Daily** journal, she creates a person-scoped journal (for example, **Alice daily** with scope `person` and owner `People/Alice Smith.md`), or the vault uses a shared journal whose folder path contains `{{person}}`.
 
 ## Enterprise configuration
 
-For vaults that use different frontmatter conventions, all type-detection property names are configurable under **Settings > Identity > Advanced type configuration**:
+If your vault uses different frontmatter property names, configure them under **Settings > Daily Notes NG > Identity > Advanced type configuration**:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Identity type property | `type` | Frontmatter key used to detect person/group notes |
-| Person type value | `person` | Value in the type property that means "this is a person" |
-| Group type value | `group` | Value in the type property that means "this is a group" |
-| Members property | `members` | Frontmatter key containing the group's member list |
+| Identity type property | `type` | Frontmatter key used to detect person and group notes |
+| Person type value | `person` | Value that identifies a person note |
+| Group type value | `group` | Value that identifies a group note |
+| Members property | `members` | Frontmatter key containing the group's list of member wikilinks |
 
-**Example**: If your vault uses `role: team-member` instead of `type: person`:
-
-| Setting | Value |
-|---------|-------|
-| Identity type property | `role` |
-| Person type value | `team-member` |
+For example, if your vault marks people with `role: team-member` instead of `type: person`, set **Identity type property** to `role` and **Person type value** to `team-member`.
 
 ## Discovery folders
 
-By default, the plugin scans the entire vault for person and group notes. For large vaults, restrict scanning to specific folders:
+Under **Settings > Daily Notes NG > Identity > Discovery**:
 
-- **Person notes folder** — e.g., `People/` (only scan this folder for person notes)
-- **Group notes folder** — e.g., `Teams/` (only scan this folder for group notes)
-
-Leave empty to scan the entire vault.
+- **Person notes folder** (default: empty) — Limits the file autocomplete suggester in Settings to paths starting with this folder. Leave empty to suggest markdown files from the entire vault.
+- **Group notes folder** (default: empty) — Saved in plugin settings, but not yet used to restrict group note lookups (`GroupRegistry` resolves wikilinks across the vault).
 
 ## Disabling identity
 
-When **Enable multi-user identity** is off:
-- All identity UI is hidden in settings
-- No device registration, no creator attribution, no per-person folders
-- The plugin behaves like a standard periodic notes tool
-- The [resolution chain](#resolution-chain) still runs but simply returns vault-wide config (no person/device layers)
+When **Enable multi-user identity** is turned off (the default):
 
-This is the default state. Identity is entirely opt-in.
+- The Identity configuration controls are hidden in Settings.
+- Only **global** journals appear in commands and the journal picker; person-scoped and group-scoped journals are hidden.
+- Device registration and creator attribution do not run, and `{{person}}` placeholders in folder paths are stripped.
 
 ## Related pages
 
-- [Glossary](/obsidian-daily-notes-ng/concepts/glossary/) — Definitions of all identity terms
-- [Architecture](/obsidian-daily-notes-ng/development/architecture/) — How the identity system is wired internally
-- [Testing](/obsidian-daily-notes-ng/development/testing/) — How to test identity features via CLI
-- [Settings reference](/obsidian-daily-notes-ng/reference/settings/) — Full settings table including identity
+- [Glossary](/obsidian-daily-notes-ng/concepts/glossary/) — Definitions of identity terms
+- [Architecture](/obsidian-daily-notes-ng/development/architecture/) — How the identity modules fit together
+- [Testing](/obsidian-daily-notes-ng/development/testing/) — How to inspect identity state via Obsidian CLI
+- [Settings reference](/obsidian-daily-notes-ng/reference/settings/) — Complete list of identity settings

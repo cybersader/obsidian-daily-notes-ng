@@ -1,24 +1,36 @@
 ---
 title: Commands
-description: Command palette commands reference
+description: Registered Command Palette commands and ribbon actions
 ---
 
-All commands are available via the Command Palette (`Ctrl/Cmd + P`).
+All commands are available through Obsidian's Command Palette (`Ctrl/Cmd + P`) prefixed with **Daily Notes NG:**.
 
-## Navigation
+## Navigation commands (works today)
 
-| Command | Description |
-|---------|-------------|
-| Open today's daily note | Opens or creates today's daily note |
-| Open previous daily note | Navigate to the previous day |
-| Open next daily note | Navigate to the next day |
-| Open previous weekly note | Navigate to the previous week |
-| Open next weekly note | Navigate to the next week |
+Daily Notes NG registers 11 commands in the Command Palette:
 
-*(Similar commands exist for monthly, quarterly, and yearly)*
+| Command | Command ID | Description |
+|---------|------------|-------------|
+| Open today's daily note | `daily-notes-ng:open-today` | Opens or creates today's daily note. Shows the journal picker if multiple daily journals are enabled for this device. |
+| Open previous daily note | `daily-notes-ng:open-prev-daily` | Opens the previous day's note within the active daily journal, or yesterday's note if the active note is not a daily note. |
+| Open next daily note | `daily-notes-ng:open-next-daily` | Opens the next day's note within the active daily journal, or tomorrow's note if the active note is not a daily note. |
+| Open previous weekly note | `daily-notes-ng:open-prev-weekly` | Opens the previous week's note. |
+| Open next weekly note | `daily-notes-ng:open-next-weekly` | Opens the next week's note. |
+| Open previous monthly note | `daily-notes-ng:open-prev-monthly` | Opens the previous month's note. |
+| Open next monthly note | `daily-notes-ng:open-next-monthly` | Opens the next month's note. |
+| Open previous quarterly note | `daily-notes-ng:open-prev-quarterly` | Opens the previous quarter's note. |
+| Open next quarterly note | `daily-notes-ng:open-next-quarterly` | Opens the next quarter's note. |
+| Open previous yearly note | `daily-notes-ng:open-prev-yearly` | Opens the previous year's note. |
+| Open next yearly note | `daily-notes-ng:open-next-yearly` | Opens the next year's note. |
 
-## Calendar
+Note that there are currently no separate commands to open the *current* weekly, monthly, quarterly, or yearly note directly; only **Open today's daily note** plus previous/next commands for all five periodicities are registered.
 
-| Command | Description |
-|---------|-------------|
-| Open calendar | Opens the calendar sidebar |
+## Ribbon icon (works today)
+
+The left ribbon includes a calendar-check icon labeled **Daily Notes NG: Open today**. Clicking it opens or creates today's daily note directly (or opens the journal picker if you have multiple enabled daily journals). It does **not** open a calendar sidebar.
+
+## Calendar and other UI controls (planned, not built yet)
+
+- **Open calendar command:** Planned, not built yet. No **Open calendar** command is registered in the Command Palette today; see [Calendar](/obsidian-daily-notes-ng/features/calendar/).
+- **Note breadcrumbs and header prev/next bar:** Planned, not built yet. `BreadcrumbRenderer` is not registered or implemented yet.
+- **Status bar date display:** Planned, not built yet. `StatusBarDate` is not registered in the plugin yet.

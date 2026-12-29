@@ -1,9 +1,9 @@
 ---
 title: Daily Notes NG
-description: Next-generation daily notes plugin for Obsidian
+description: Periodic notes plugin for Obsidian with named journals and multi-user identity
 template: splash
 hero:
-  tagline: Multiple journals, multi-user identity, and all your daily note tools in one plugin.
+  tagline: Named periodic journals, optional multi-user identity, folder-note mode, templates, and natural language dates for Obsidian.
   image:
     file: ../../assets/hero.svg
   actions:
@@ -17,18 +17,16 @@ hero:
 ---
 
 :::caution[Early development]
-Daily Notes NG is in active early development. Features are being built, APIs may change, and rough edges exist. That said, **I use this plugin daily in my own vaults** — so it will be maintained. If no one else contributes, I will. Bug reports and feature requests are welcome on [GitHub](https://github.com/cybersader/obsidian-daily-notes-ng/issues).
+Daily Notes NG is in early development and actively maintained. Several core features work today, while others are planned and not built yet. Each feature page states clearly whether it works today or is still planned. Report bugs or request features on [GitHub Issues](https://github.com/cybersader/obsidian-daily-notes-ng/issues).
 :::
 
 ## Why Daily Notes NG?
 
-The Obsidian daily notes ecosystem has a **maintenance crisis**. [Periodic Notes](https://github.com/liamcain/obsidian-periodic-notes) and [Calendar](https://github.com/liamcain/obsidian-calendar-plugin) have been abandoned for ~4 years with 151+ open issues. Users are forced to combine 5+ plugins for a complete workflow.
-
-Daily Notes NG consolidates the best features into one plugin — and adds a **named journals** system and **multi-user identity** that no other daily notes plugin offers.
+Older plugins such as [Periodic Notes](https://github.com/liamcain/obsidian-periodic-notes) and [Calendar](https://github.com/liamcain/obsidian-calendar-plugin) are no longer actively maintained, and most periodic note plugins limit you to one folder per time period. Daily Notes NG lets you define multiple named journals in the same vault and optionally separate journals by person or group in shared vaults.
 
 ## Core concept: named journals
 
-Unlike other periodic notes plugins that give you one folder per periodicity, Daily Notes NG lets you define **multiple named journals** — each with its own folder, template, periodicity, and ownership scope:
+Instead of one folder per periodicity, Daily Notes NG lets you define multiple named journals. Each journal has its own folder, filename date format, template, periodicity, and ownership scope:
 
 ```
 Your journals:
@@ -39,30 +37,38 @@ Your journals:
 └── Team retro      → Teams/Dev/Retro         (weekly, group-scoped)
 ```
 
-**Global journals** are available to everyone. **Person journals** only appear on registered devices. **Group journals** show for all group members. See [journals](/obsidian-daily-notes-ng/features/periodic-notes/).
+Global journals are visible to everyone in the vault. Person journals appear only on devices registered to that person note. Group journals appear for all members of a group note. See [journals](/obsidian-daily-notes-ng/features/periodic-notes/).
 
-## Features
+## What works today
 
-- **[Named journals](/obsidian-daily-notes-ng/features/periodic-notes/)** — Multiple journals per vault with independent folder/template/periodicity configs
-- **[Multi-user identity](/obsidian-daily-notes-ng/features/identity/)** — Device registration, person/group notes, creator attribution, per-person routing
-- **[Calendar sidebar](/obsidian-daily-notes-ng/features/calendar/)** — Month-view calendar with dot indicators
-- **[Folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/)** — Store notes as folders for attachment nesting, auto-generated .base MOC indexes
-- **[Template integration](/obsidian-daily-notes-ng/features/templates/)** — Built-in variables + seamless Templater bridge
-- **[Todo rollover](/obsidian-daily-notes-ng/features/todo-rollover/)** — Carry incomplete checkboxes from yesterday
-- **[Frontmatter dates](/obsidian-daily-notes-ng/features/frontmatter-dates/)** — Auto-populate created/modified with smart debouncing
-- **[Natural language dates](/obsidian-daily-notes-ng/features/natural-language-dates/)** — Type `@next friday` to insert date links inline
+- **[Named journals](/obsidian-daily-notes-ng/features/periodic-notes/)** — Create multiple daily, weekly, monthly, quarterly, or yearly journals with independent folders, templates, formats, and scopes, and navigate them with Command Palette commands or the left-ribbon button.
+- **[Multi-user identity](/obsidian-daily-notes-ng/features/identity/)** — Register devices to person notes for person/group journal filtering, `{{person}}` folder interpolation, creator attribution, and note UUIDs. (Person-note `periodic` overrides and `timezone` are planned and not built yet.)
+- **[Folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/)** — Store each periodic note in its own subfolder so attachments stay next to the note, and auto-generate a `.base` index file in each journal folder. (Person-level parent `.base` files are planned and not built yet.)
+- **[Template integration](/obsidian-daily-notes-ng/features/templates/)** — Use built-in `{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}` variables, or delegate automatically to Templater when Templater's **Trigger Templater on new file creation** setting is turned on.
+- **[Natural language dates](/obsidian-daily-notes-ng/features/natural-language-dates/)** — Type `@` followed by a date phrase such as `@tomorrow` or `@in 3 days` to insert a formatted date or wikilink inline.
+
+## Planned, not built yet
+
+These features have placeholder files or settings toggles in the plugin, but their behavior is not built yet:
+
+- **[Calendar sidebar](/obsidian-daily-notes-ng/features/calendar/)** — Planned, not built yet. The sidebar currently displays `"Calendar view - coming soon"`, there is no **Open calendar** command, and the ribbon icon opens today's daily note instead.
+- **[Todo rollover](/obsidian-daily-notes-ng/features/todo-rollover/)** — Planned, not built yet. Enabling the toggle in Settings saves the option, but nothing is carried over when creating new notes.
+- **[Frontmatter dates](/obsidian-daily-notes-ng/features/frontmatter-dates/)** — Planned, not built yet. The **Track dates** toggle does not add or update `date created` or `date modified` in frontmatter yet.
+- **[Periodic Notes import and compatibility](/obsidian-daily-notes-ng/guides/migration/)** — Planned, not built yet. Automatic import from Liam Cain's Periodic Notes plugin and `obsidian-daily-notes-interface` compatibility are not wired into the plugin yet.
+- **Note breadcrumbs, header prev/next bar, and status bar date** — Planned, not built yet. None of these UI elements are registered yet.
 
 ## Architecture
 
 ```mermaid
 graph TD
     DNNG["Daily Notes NG"]
-    DNNG --> J["Journals<br/><i>Personal, Work standup, HQ bulletin, ...</i>"]
+    DNNG --> J["Journals<br/><i>Personal, Work standup, HQ bulletin</i>"]
     J --> JR["Journal Resolver"]
-    J --> Cal["Calendar Sidebar"]
     J --> Nav["Navigation + Picker"]
+    J --> Cal["Calendar Sidebar (planned)"]
     DNNG --> ID["Identity System <i>(optional)</i><br/>Device ID → Person Note → Scope filtering"]
-    DNNG --> Extras["Templates · Todo Rollover · Frontmatter · NLP Dates"]
+    DNNG --> Working["Templates, NLP Dates, Folder Notes"]
+    DNNG --> Planned["Todo Rollover, Frontmatter Dates (planned)"]
 
     style DNNG fill:#7c3aed,color:#fff
     style J fill:#5b21b6,color:#fff
@@ -71,6 +77,6 @@ graph TD
 
 ## For developers
 
-Built with **Bun**, **TypeScript**, and **esbuild**. Includes [Obsidian CLI testing](/obsidian-daily-notes-ng/development/testing/), a [test fixtures plugin](/obsidian-daily-notes-ng/development/test-fixtures/), and [BRAT-compatible releases](/obsidian-daily-notes-ng/development/setup/).
+Daily Notes NG is built with Bun, TypeScript, and esbuild. The repository includes [unit, CLI, and E2E testing](/obsidian-daily-notes-ng/development/testing/), a [test fixtures plugin](/obsidian-daily-notes-ng/development/test-fixtures/), and [development setup instructions](/obsidian-daily-notes-ng/development/setup/).
 
-See the [glossary](/obsidian-daily-notes-ng/concepts/glossary/) for terminology.
+See the [glossary](/obsidian-daily-notes-ng/concepts/glossary/) for terminology definitions.

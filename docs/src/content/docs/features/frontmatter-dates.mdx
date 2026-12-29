@@ -1,20 +1,32 @@
 ---
 title: Frontmatter dates
-description: Automatic date created and date modified tracking
+description: Planned automatic date created and date modified frontmatter tracking
 ---
 
-Daily Notes NG can automatically maintain `date created` and `date modified` properties in your note frontmatter.
+:::caution[Planned, not built yet]
+Automatic frontmatter date tracking is planned and not built yet. Leaving **Track dates** turned on (its default) or toggling it does not add or update `date created` or `date modified` in any note's frontmatter.
+:::
 
-## Behavior
+## What happens today
 
-- **Date created** is set once when a note is first created
-- **Date modified** updates after you stop typing (10-second debounce by default)
-- Only reacts to active editor changes, not syncs or passive file opens
+- **Settings > Daily Notes NG > Frontmatter dates** shows a **Track dates** toggle (on by default), and each journal card's **Overrides** section includes **Track dates**, **Date created key**, and **Date modified key**.
+- When **Track dates** is on, the plugin listens for markdown file creation and modification events, but the handlers only write a debug log entry (if debug logging is enabled) and never modify frontmatter.
+- Global options for **Created key** (`date created`), **Modified key** (`date modified`), **Date format** (`YYYY-MM-DDTHH:mm:ssZ`), and **Delay** (`10000` ms) exist in settings data without controls in the global Frontmatter dates section and do not write to files yet.
 
-## Settings
+If you need automatic created and modified timestamps in frontmatter today, you can use a dedicated plugin such as [Update Frontmatter Modified Date](https://github.com/alangrainger/obsidian-frontmatter-modified-date) or a [Templater](/obsidian-daily-notes-ng/guides/templater-integration/) template without conflicting with Daily Notes NG.
 
-- **Track dates** — Enable/disable the feature
-- **Created key** — Frontmatter property name (default: `date created`)
-- **Modified key** — Frontmatter property name (default: `date modified`)
-- **Date format** — Moment.js format string (default: ISO 8601)
-- **Delay** — Debounce time in milliseconds (default: 10000)
+## Planned behavior
+
+Once built, frontmatter date tracking is intended to maintain created and modified timestamps automatically:
+
+- Set a created date property once when a markdown note is first created.
+- Update a modified date property after a debounce delay (10 seconds by default) when a note is edited.
+- Avoid unnecessary writes from sync updates or passive opens.
+
+## Planned settings
+
+- **Track dates** (in Settings UI today, does not modify frontmatter yet) — Enable or disable date tracking globally, with per-journal overrides.
+- **Created key** (per-journal override in Settings UI; no global UI control yet) — Frontmatter property name for the creation date (default: `date created`).
+- **Modified key** (per-journal override in Settings UI; no global UI control yet) — Frontmatter property name for the last modified date (default: `date modified`).
+- **Date format** (no Settings UI control yet) — Moment.js format string (default: `YYYY-MM-DDTHH:mm:ssZ`).
+- **Delay** (no Settings UI control yet) — Debounce delay in milliseconds (default: `10000`).

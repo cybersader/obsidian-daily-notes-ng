@@ -1,19 +1,30 @@
 ---
 title: Calendar
-description: Month-view calendar sidebar
+description: Planned month-view calendar sidebar
 ---
 
-The calendar sidebar provides a visual month grid for navigating daily notes.
+:::caution[Planned, not built yet]
+The calendar sidebar is planned and not built yet. The sidebar view currently renders only the placeholder message `"Calendar view - coming soon"`.
+:::
 
-## Features
+## What happens today
 
-- Click any day to open or create a daily note
-- Dot indicators show which days have existing notes
-- Navigate between months with arrow buttons
+- There is no **Open calendar** command in the Command Palette.
+- Clicking the calendar icon in the left ribbon (**Daily Notes NG: Open today**) opens or creates today's daily note rather than opening a calendar sidebar.
+- In **Settings > Daily Notes NG > Calendar**:
+  - Turning on **Open on startup** opens the right sidebar pane showing `"Calendar view - coming soon"` when Obsidian starts.
+  - Toggling **Show week numbers** or **Dot indicators** saves your preference, but neither option changes anything yet because the month grid is not built.
+  - **Week start** (`Monday` by default in settings data) does not have a control in Settings and has no effect yet.
+
+To open and move between periodic notes today, use the left-ribbon icon or the [navigation commands](/obsidian-daily-notes-ng/reference/commands/).
+
+## Planned features
+
+Once built, the calendar sidebar is intended to provide a month grid for browsing periodic notes:
+
+- Clicking any day in the month grid to open or create a daily note
+- Dot indicators marking days that already have notes
+- Next and previous month navigation controls
 - Configurable week start day (Sunday, Monday, or Saturday)
-- Optional ISO week numbers
-
-## Opening the calendar
-
-- Click the **calendar icon** in the left ribbon
-- Or use the command: **Daily Notes NG: Open calendar**
+- Optional ISO week numbers along the left edge
+- A Command Palette command to open the calendar sidebar
