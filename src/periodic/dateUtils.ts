@@ -56,8 +56,20 @@ export function parseNotePath(
   return null;
 }
 
+/**
+ * Moment ignores the locale week-year (gggg) when the week number is ISO (WW), so
+ * "2023-W30" in the older weekly format gggg-[W]WW is read as week 30 of the current year.
+ * Read such names with the ISO week-year instead. Filenames are still written with the
+ * journal's own format.
+ */
+function readableWeekFormat(format: string): string {
+  const tokens = format.replace(/\[[^\]]*\]/g, '');
+  if (!tokens.includes('gggg') || !tokens.includes('W') || tokens.includes('w')) return format;
+  return format.replace(/\[[^\]]*\]|gggg/g, (part) => (part === 'gggg' ? 'GGGG' : part));
+}
+
 function parseStrictRoundTrip(candidate: string, format: string): moment.Moment | null {
-  const parsed = parseDate(candidate, format);
+  const parsed = parseDate(candidate, readableWeekFormat(format));
   if (!parsed) return null;
   return normalizePath(parsed.format(format)) === candidate ? parsed : null;
 }
