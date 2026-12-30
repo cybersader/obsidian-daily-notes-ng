@@ -17,7 +17,7 @@ Open settings under **Settings > Daily Notes NG**. Each section below notes whet
 | Icon | Lucide icon name (default preview: `calendar`). Previews in Settings; not yet shown in the journal picker. |
 | Periodicity | `daily`, `weekly`, `monthly`, `quarterly`, or `yearly` |
 | Folder | Destination folder for notes. Supports folder autocomplete and [`{{person}}`](/obsidian-daily-notes-ng/features/identity/#per-person-folders-with-person) interpolation. |
-| Date format | [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames |
+| Date format | [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames. May include subfolders such as `YYYY/MM/YYYY-MM-DD`; in built-in templates, `{{title}}` is only the last part of the path. |
 | Template | Path to a markdown template file (with file autocomplete) |
 | Scope | **Global (everyone)**, **Person (one user)**, or **Group (team members)** |
 | Owner | Person or group note path (shown for `person` and `group` scopes, with file autocomplete) |
@@ -52,6 +52,8 @@ Each journal card has a collapsible **Overrides** section. Boolean overrides def
 | Quarterly | `YYYY-[Q]Q` | `2026-Q1` |
 | Yearly | `YYYY` | `2026` |
 
+If an existing weekly journal still uses the older `gggg-[W]WW` format, its card opens expanded with an **Update weekly filename format** section and a **Use corrected format** button at the top. See [Weekly filename format](/obsidian-daily-notes-ng/features/periodic-notes/#weekly-filename-format) for how switching works.
+
 ## Folder notes
 
 **Status: Works today** (with one JSON-only setting). See the [folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/) for setup.
@@ -64,16 +66,15 @@ Each journal card has a collapsible **Overrides** section. Boolean overrides def
 
 ## Calendar
 
-:::caution[Planned, not built yet]
-The calendar sidebar currently displays only `"Calendar view - coming soon"`. See [Calendar](/obsidian-daily-notes-ng/features/calendar/).
-:::
+**Status: Works today.** See [Calendar](/obsidian-daily-notes-ng/features/calendar/) for clicking targets, opening in a new tab, and ISO week number behavior.
 
-| Setting | Default | In Settings UI? | What happens today |
-|---------|---------|-----------------|--------------------|
-| Open on startup | `false` | Yes | Turning this on opens the `"Calendar view - coming soon"` placeholder pane in the right sidebar when Obsidian starts. |
-| Show week numbers | `true` | Yes | Saved in settings, but has no effect yet because the calendar grid is not built. |
-| Dot indicators | `true` | Yes | Saved in settings, but has no effect yet because the calendar grid is not built. |
-| Week start (`calendar.weekStart`) | `1` (Monday) | No | Exists only in settings data, has no control in Settings UI, and has no effect yet. |
+| Setting | Default | In Settings UI? | Status and description |
+|---------|---------|-----------------|------------------------|
+| Open on startup | `false` | Yes | Works today. Automatically opens the calendar sidebar in the right sidebar when Obsidian starts. |
+| Week start | `Monday` (`1`) | Yes | Works today. Sets the first day of the week in the calendar grid: **Sunday**, **Monday**, or **Saturday**. |
+| Show week numbers | `true` | Yes | Works today. Displays ISO 8601 week numbers in a left `W` column. Because these are ISO week numbers, a journal using a language-based weekly format such as `gggg-[W]ww` can show a different week number in its filename. |
+| Dot indicators | `true` | Yes | Works today. Shows a dot beneath any day, week number, month, quarter, or year that already has an existing note in at least one enabled journal. |
+| Confirm before creating | `true` | Yes | Works today. Asks for confirmation before creating a new periodic note when you click a date or period in the calendar. |
 
 ## Identity
 

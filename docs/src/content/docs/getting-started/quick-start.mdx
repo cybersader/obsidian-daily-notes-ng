@@ -22,22 +22,25 @@ You can open today's note in either of two ways:
 
 If you have only one enabled daily journal, the note opens immediately (and is created if it does not exist yet). If you have more than one enabled daily journal, a fuzzy picker asks which journal you want to open.
 
-:::note[Calendar sidebar status]
-The interactive calendar sidebar is planned and not built yet. Clicking the left-ribbon icon opens today's daily note directly rather than a calendar pane, and there is no **Open calendar** command yet.
-:::
+## 3. Open the calendar sidebar (optional)
 
-## 3. Set up a template (optional)
+Open the Command Palette (`Ctrl/Cmd + P`) and run **Daily Notes NG: Open calendar** to open the month-view [calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) in the right sidebar. You can click days, ISO week numbers, the month name, or enabled quarter and year targets to open or create notes, and use `Ctrl/Cmd+click` or middle-click to open a note in a new tab. If you want the calendar to appear automatically every time Obsidian starts, turn on **Open on startup** in **Settings > Daily Notes NG > Calendar**.
+
+The left-ribbon icon (**Daily Notes NG: Open today**) still opens today's daily note directly rather than opening the calendar sidebar.
+
+## 4. Set up a template (optional)
 
 Create a markdown template file in your vault (for example, `Templates/Daily Note Template.md`). Then open **Settings > Daily Notes NG > Journals**, click your **Daily** journal card to expand it, and set **Template** to that file path.
 
 Templates support built-in variables (`{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}`) out of the box, or [Templater](/obsidian-daily-notes-ng/guides/templater-integration/) syntax when Templater is installed with **Trigger Templater on new file creation** turned on.
 
-## 4. Navigate between notes
+## 5. Navigate between notes
 
 Use the Command Palette commands **Daily Notes NG: Open previous daily note** and **Daily Notes NG: Open next daily note** to move backward and forward within the current journal. Matching previous and next commands also exist for weekly, monthly, quarterly, and yearly journals.
 
 ## Next steps
 
+- [Use the calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) to browse periodic notes in a month grid
 - [Configure named journals](/obsidian-daily-notes-ng/features/periodic-notes/) for weekly, monthly, personal, or team workflows
 - [Set up folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/) if you want attachments nested under each periodic note
 - [Set up Templater integration](/obsidian-daily-notes-ng/guides/templater-integration/) for dynamic templates

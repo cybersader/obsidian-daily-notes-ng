@@ -25,8 +25,9 @@ Older plugins such as [Periodic Notes](https://github.com/liamcain/obsidian-peri
 
 ## What works today
 
-- **Named journals:** Create as many daily, weekly, monthly, quarterly, or yearly journals as you need, each with its own folder, filename date format, template, and scope (global, person, or group). When multiple journals share the same periodicity, a fuzzy picker lets you choose which one to open.
-- **Navigation commands and ribbon button:** Click the left-ribbon icon (**Daily Notes NG: Open today**) or run **Open today's daily note** from the Command Palette to open or create today's note. Use **Open previous** and **Open next** commands for daily, weekly, monthly, quarterly, and yearly notes.
+- **Named journals:** Create as many daily, weekly, monthly, quarterly, or yearly journals as you need, each with its own folder, filename date format (including subfolders such as `YYYY/MM/YYYY-MM-DD`), template, and scope (global, person, or group). When multiple journals share the same periodicity, a fuzzy picker lets you choose which one to open. New weekly journals use `GGGG-[W]WW`; see [weekly filename format](https://cybersader.github.io/obsidian-daily-notes-ng/features/periodic-notes/#weekly-filename-format) if you have an older `gggg-[W]WW` journal.
+- **Calendar sidebar:** Run **Daily Notes NG: Open calendar** from the Command Palette (or enable **Open on startup**) to browse a month grid in the right sidebar. Click days, ISO week numbers, the month name, or enabled quarter and year targets to open or create notes, use `Ctrl/Cmd+click` or middle-click to open a note in a new tab, see dot indicators for existing notes, and confirm before creating new notes. Week start day, ISO week numbers, dots, confirmation, and open on startup are all configurable in Settings.
+- **Navigation commands and ribbon button:** Click the left-ribbon icon (**Daily Notes NG: Open today**) or run **Open today's daily note** from the Command Palette to open or create today's note. The ribbon button still opens today's daily note rather than the calendar sidebar. Use **Open previous** and **Open next** commands for daily, weekly, monthly, quarterly, and yearly notes.
 - **Multi-user identity (optional):** Register each device to a person note to filter person-scoped and group-scoped journals, interpolate `{{person}}` into folder paths, and automatically add a creator link and stable UUID (`dnngId`) to new periodic notes.
 - **Folder-note mode and `.base` indexes:** Store each periodic note inside its own subfolder so attachments stay alongside the note, and automatically generate a `.base` dashboard file inside each journal folder. Existing flat and folder-note files are both found when you switch modes.
 - **Templates and Templater bridge:** Resolve built-in `{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}` variables, or delegate automatically to [Templater](https://github.com/SilentVoid13/Templater) when Templater is installed with **Trigger Templater on new file creation** turned on.
@@ -36,7 +37,6 @@ Older plugins such as [Periodic Notes](https://github.com/liamcain/obsidian-peri
 
 These features have placeholder files or settings toggles in the plugin, so they may appear in Settings, but their behavior is not built yet:
 
-- **Calendar sidebar:** Planned, not built yet. The sidebar view currently displays `"Calendar view - coming soon"`. There is no **Open calendar** command, and the left-ribbon icon opens today's daily note instead. Turning on **Open on startup** opens that placeholder pane; **Show week numbers** and **Dot indicators** are saved in settings but have no effect yet.
 - **Todo rollover:** Planned, not built yet. Turning on **Enable todo rollover** in Settings saves the option, but incomplete checkboxes are not carried over when you create a new daily note.
 - **Automatic frontmatter dates (`date created` / `date modified`):** Planned, not built yet. The **Track dates** toggle is on by default in Settings, and per-journal date overrides can be saved, but the plugin does not write or update created or modified dates in frontmatter yet.
 - **Periodic Notes settings import and `obsidian-daily-notes-interface` compatibility:** Planned, not built yet. Migrating from Liam Cain's Periodic Notes plugin is manual today, and other plugins that rely on `obsidian-daily-notes-interface` will not read Daily Notes NG settings automatically.
@@ -79,7 +79,8 @@ Daily Notes NG is not yet listed in Obsidian's Community Plugins directory (that
 
 1. Enable **Daily Notes NG**. A global **Daily** journal (`Journal/Daily`, format `YYYY-MM-DD`) is enabled by default.
 2. Open today's daily note by clicking the calendar icon in the left ribbon (**Daily Notes NG: Open today**) or running **Daily Notes NG: Open today's daily note** from the Command Palette (`Ctrl/Cmd + P`).
-3. Customize or add journals in **Settings > Daily Notes NG > Journals**.
+3. Open the calendar sidebar by running **Daily Notes NG: Open calendar** from the Command Palette, or turn on **Open on startup** under **Settings > Daily Notes NG > Calendar**.
+4. Customize or add journals in **Settings > Daily Notes NG > Journals**.
 
 To set up a multi-user vault:
 
@@ -94,6 +95,7 @@ Full documentation is published at **[cybersader.github.io/obsidian-daily-notes-
 - [Getting started](https://cybersader.github.io/obsidian-daily-notes-ng/getting-started/installation/)
 - [Quick start](https://cybersader.github.io/obsidian-daily-notes-ng/getting-started/quick-start/)
 - [Journals (periodic notes)](https://cybersader.github.io/obsidian-daily-notes-ng/features/periodic-notes/)
+- [Calendar sidebar](https://cybersader.github.io/obsidian-daily-notes-ng/features/calendar/)
 - [Multi-user identity](https://cybersader.github.io/obsidian-daily-notes-ng/features/identity/)
 - [Folder notes integration](https://cybersader.github.io/obsidian-daily-notes-ng/guides/folder-notes/)
 - [Settings reference](https://cybersader.github.io/obsidian-daily-notes-ng/reference/settings/)

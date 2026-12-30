@@ -3,7 +3,7 @@ title: Daily Notes NG
 description: Periodic notes plugin for Obsidian with named journals and multi-user identity
 template: splash
 hero:
-  tagline: Named periodic journals, optional multi-user identity, folder-note mode, templates, and natural language dates for Obsidian.
+  tagline: Named periodic journals, a calendar sidebar, optional multi-user identity, folder-note mode, templates, and natural language dates for Obsidian.
   image:
     file: ../../assets/hero.svg
   actions:
@@ -41,7 +41,8 @@ Global journals are visible to everyone in the vault. Person journals appear onl
 
 ## What works today
 
-- **[Named journals](/obsidian-daily-notes-ng/features/periodic-notes/)** — Create multiple daily, weekly, monthly, quarterly, or yearly journals with independent folders, templates, formats, and scopes, and navigate them with Command Palette commands or the left-ribbon button.
+- **[Named journals](/obsidian-daily-notes-ng/features/periodic-notes/)** — Create multiple daily, weekly, monthly, quarterly, or yearly journals with independent folders, templates, date formats (including subfolder formats), and scopes, and navigate them with Command Palette commands or the left-ribbon button.
+- **[Calendar sidebar](/obsidian-daily-notes-ng/features/calendar/)** — Browse a month grid in the right sidebar, click days, ISO week numbers, month, quarter, or year targets to open or create notes, see dot indicators for existing notes, open notes in a new tab, and confirm before creating new notes.
 - **[Multi-user identity](/obsidian-daily-notes-ng/features/identity/)** — Register devices to person notes for person/group journal filtering, `{{person}}` folder interpolation, creator attribution, and note UUIDs. (Person-note `periodic` overrides and `timezone` are planned and not built yet.)
 - **[Folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/)** — Store each periodic note in its own subfolder so attachments stay next to the note, and auto-generate a `.base` index file in each journal folder. (Person-level parent `.base` files are planned and not built yet.)
 - **[Template integration](/obsidian-daily-notes-ng/features/templates/)** — Use built-in `{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}` variables, or delegate automatically to Templater when Templater's **Trigger Templater on new file creation** setting is turned on.
@@ -51,7 +52,6 @@ Global journals are visible to everyone in the vault. Person journals appear onl
 
 These features have placeholder files or settings toggles in the plugin, but their behavior is not built yet:
 
-- **[Calendar sidebar](/obsidian-daily-notes-ng/features/calendar/)** — Planned, not built yet. The sidebar currently displays `"Calendar view - coming soon"`, there is no **Open calendar** command, and the ribbon icon opens today's daily note instead.
 - **[Todo rollover](/obsidian-daily-notes-ng/features/todo-rollover/)** — Planned, not built yet. Enabling the toggle in Settings saves the option, but nothing is carried over when creating new notes.
 - **[Frontmatter dates](/obsidian-daily-notes-ng/features/frontmatter-dates/)** — Planned, not built yet. The **Track dates** toggle does not add or update `date created` or `date modified` in frontmatter yet.
 - **[Periodic Notes import and compatibility](/obsidian-daily-notes-ng/guides/migration/)** — Planned, not built yet. Automatic import from Liam Cain's Periodic Notes plugin and `obsidian-daily-notes-interface` compatibility are not wired into the plugin yet.
@@ -65,7 +65,7 @@ graph TD
     DNNG --> J["Journals<br/><i>Personal, Work standup, HQ bulletin</i>"]
     J --> JR["Journal Resolver"]
     J --> Nav["Navigation + Picker"]
-    J --> Cal["Calendar Sidebar (planned)"]
+    J --> Cal["Calendar Sidebar"]
     DNNG --> ID["Identity System <i>(optional)</i><br/>Device ID → Person Note → Scope filtering"]
     DNNG --> Working["Templates, NLP Dates, Folder Notes"]
     DNNG --> Planned["Todo Rollover, Frontmatter Dates (planned)"]

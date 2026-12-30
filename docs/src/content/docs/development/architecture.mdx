@@ -14,7 +14,7 @@ graph TD
 
     Plugin --> Journals
     Plugin --> PM["PeriodicNoteManager<br/>Creates and opens notes per journal"]
-    Plugin --> Nav["NavigationCommands<br/>11 commands and journal picker"]
+    Plugin --> Nav["NavigationCommands<br/>12 commands and journal picker"]
     PM --> JR["JournalResolver<br/>Filters journals by scope for current device/user"]
     JR --> DIM["DeviceIdentityManager"]
     JR --> PNS["PersonNoteService"]
@@ -23,7 +23,7 @@ graph TD
     Plugin --> TE["TemplateEngine<br/>built-in variables"]
     Plugin --> TB["TemplaterBridge<br/>delegates when trigger is on"]
     Plugin --> DS["DateSuggest<br/>EditorSuggest"]
-    Plugin --> CV["CalendarView<br/>(placeholder, planned)"]
+    Plugin --> CV["CalendarView<br/>Month grid sidebar"]
     Plugin --> TR["TodoRollover<br/>(stub, planned)"]
     Plugin --> FT["FrontmatterDateTracker<br/>(stub, planned)"]
 
@@ -38,12 +38,12 @@ Some modules in `src/` are placeholders or not wired into `src/main.ts` yet:
 
 | Module | File | Status |
 |--------|------|--------|
-| Periodic notes and `.base` MOC | `src/periodic/PeriodicNoteManager.ts` | Works today |
+| Periodic notes and `.base` MOC | `src/periodic/PeriodicNoteManager.ts`, `dateUtils.ts`, `legacyWeekly.ts` | Works today |
 | Navigation commands and picker | `src/navigation/NavigationCommands.ts` | Works today |
+| Calendar sidebar | `src/calendar/*` | Works today (`CalendarView`, `CalendarWidget`, `DayCell`, `ConfirmCreateModal`, `calendarUtils`) |
 | Identity and journal resolution | `src/identity/JournalResolver.ts`, `UserRegistry.ts`, `GroupRegistry.ts`, `NoteUuidService.ts` | Works today (`PersonNoteService` parses `periodic` and `timezone`, which are unused; `DevicePreferences` is instantiated but unused) |
 | Templates and Templater bridge | `src/templates/TemplateEngine.ts`, `TemplaterBridge.ts` | Works today |
 | Natural language date suggest | `src/nlp/DateParser.ts`, `DateSuggest.ts` | Works today |
-| Calendar sidebar | `src/calendar/*` | Planned, not built yet (`CalendarView` renders `"Calendar view - coming soon"`) |
 | Todo rollover | `src/rollover/*` | Planned, not built yet (`TodoRollover` is never invoked and is a stub) |
 | Frontmatter date tracking | `src/frontmatter/FrontmatterDateTracker.ts` | Planned, not built yet (hooks events when enabled, but handlers only log) |
 | Periodic Notes import and compat | `src/compat/*` | Planned, not built yet (not imported or wired in `src/main.ts`) |

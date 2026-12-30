@@ -13,12 +13,12 @@ When Templater is not used for a journal (either because Templater is not instal
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `{{title}}` | Note filename without the `.md` extension | `2026-03-24` |
+| `{{title}}` | Note filename without the `.md` extension (if the date format includes subfolders, only the last part of the path) | `2026-03-24` |
 | `{{date}}` | The note's date in `YYYY-MM-DD` format | `2026-03-24` |
 | `{{time}}` | The note's timestamp time in `HH:mm` format | `14:30` |
 | `{{person}}` | Current registered user's display name from [multi-user identity](/obsidian-daily-notes-ng/features/identity/) (empty string if identity is off or unregistered) | `Alice Smith` |
 
-Unknown `{{variable}}` placeholders are left unchanged in the created note.
+When a journal's date format contains subfolders such as `YYYY/MM/YYYY-MM-DD`, `{{title}}` resolves to only the final filename segment (for example, `2026-03-24` rather than `2026/03/2026-03-24`). Unknown `{{variable}}` placeholders (including JavaScript property names such as `{{constructor}}`) are left unchanged in the created note.
 
 ## Templater integration
 

@@ -18,7 +18,7 @@ A journal definition includes:
 | **Icon** | Lucide icon name (previews in settings; not yet shown in the journal picker) | `book`, `pen-line` |
 | **Periodicity** | How often notes are created: `daily`, `weekly`, `monthly`, `quarterly`, or `yearly` | `daily` |
 | **Folder** | Destination folder for notes (supports `{{person}}` interpolation) | `Journal/Alice/Daily` |
-| **Date format** | Moment.js format string for filenames | `YYYY-MM-DD` |
+| **Date format** | Moment.js format string for filenames (may include subfolders such as `YYYY/MM/YYYY-MM-DD`) | `YYYY-MM-DD` |
 | **Template** | Vault path to a markdown template file | `Templates/Standup.md` |
 | **Scope** | Who can see and use this journal: `global`, `person`, or `group` | `person` |
 | **Owner** | Person or group note path (shown for `person` and `group` scopes) | `People/Alice.md` |
@@ -91,7 +91,7 @@ Go to **Settings > Daily Notes NG > Journals**, click **Add journal**, expand th
 2. **Icon** — Optional Lucide icon name (defaults to `calendar` in the settings preview).
 3. **Periodicity** — `daily`, `weekly`, `monthly`, `quarterly`, or `yearly`.
 4. **Folder** — Destination folder (supports folder autocomplete and [`{{person}}`](/obsidian-daily-notes-ng/features/identity/#per-person-folders-with-person) interpolation).
-5. **Date format** — [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames.
+5. **Date format** — [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames. You can include subfolders separated by `/` (for example, `YYYY/MM/YYYY-MM-DD`).
 6. **Template** — Path to a markdown template file (with file autocomplete).
 7. **Scope** — `Global (everyone)`, `Person (one user)`, or `Group (team members)`.
 8. **Owner** — Person or group note path (for non-global scopes, with file autocomplete).
@@ -100,15 +100,45 @@ Go to **Settings > Daily Notes NG > Journals**, click **Add journal**, expand th
 
 A fresh install creates 5 global journals:
 
-| Name | Periodicity | Folder | Enabled |
-|------|-------------|--------|---------|
-| Daily | daily | `Journal/Daily` | Yes |
-| Weekly | weekly | `Journal/Weekly` | No |
-| Monthly | monthly | `Journal/Monthly` | No |
-| Quarterly | quarterly | `Journal/Quarterly` | No |
-| Yearly | yearly | `Journal/Yearly` | No |
+| Name | Periodicity | Folder | Default format | Enabled |
+|------|-------------|--------|----------------|---------|
+| Daily | daily | `Journal/Daily` | `YYYY-MM-DD` | Yes |
+| Weekly | weekly | `Journal/Weekly` | `GGGG-[W]WW` | No |
+| Monthly | monthly | `Journal/Monthly` | `YYYY-MM` | No |
+| Quarterly | quarterly | `Journal/Quarterly` | `YYYY-[Q]Q` | No |
+| Yearly | yearly | `Journal/Yearly` | `YYYY` | No |
 
 You can edit, disable, remove, or add journals to match your workflow.
+
+## Date formats and subfolders
+
+A journal's **Date format** can include subfolder separators (`/`), such as `YYYY/MM/YYYY-MM-DD` for daily notes or `YYYY/GGGG-[W]WW` for weekly notes. When you open or create a note, Daily Notes NG creates any missing date subfolders automatically, finds existing notes in both flat and folder-note layouts, and navigates between them with the previous and next commands.
+
+When a date format includes subfolders, the built-in `{{title}}` [template variable](/obsidian-daily-notes-ng/features/templates/) resolves to only the last part of the path (for example, `2026-03-24` rather than `2026/03/2026-03-24`). In folder-note mode, the note is placed inside a folder named after that full path with the filename matching only the last part (for example, `Journal/Daily/2026/03/2026-03-24/2026-03-24.md`).
+
+## Weekly filename format
+
+New weekly journals in Daily Notes NG use `GGGG-[W]WW`, which pairs the ISO week-year (`GGGG`) with the ISO week number (`WW`).
+
+### Upgrading from the older `gggg-[W]WW` format
+
+Earlier versions of Daily Notes NG defaulted to `gggg-[W]WW`. That format mixes the language-based week-year (`gggg`) with the ISO week number (`WW`). In late December and early January, those two week systems can disagree on which year a week belongs to, which can put a weekly note under the wrong year.
+
+If any weekly journal in your vault still uses `gggg-[W]WW`:
+
+- **Startup notice:** Daily Notes NG shows a notice explaining the New Year issue with **Open settings** and **Dismiss** buttons.
+- **Switching in Settings:** In **Settings > Daily Notes NG > Journals**, any weekly journal still using `gggg-[W]WW` starts expanded with an **Update weekly filename format** box at the top of the card. Click **Use corrected format** to switch that journal to `GGGG-[W]WW`.
+- **Your existing files are never touched:** Daily Notes NG never renames, moves, or modifies your existing weekly notes. After you click **Use corrected format**, new weekly notes use `GGGG-[W]WW`, while older notes created around New Year under `gggg-[W]WW` stay findable in the calendar and navigation commands (even if you later change Obsidian's language).
+
+### When an older filename could mean two weeks
+
+Because the older `gggg-[W]WW` format could give two different weeks around New Year the same filename, Daily Notes NG may find an existing file that could belong to either week when you open one of those weeks. When that happens, a dialog titled **Which week is this note for?** shows both date ranges and asks you to pick which week that file represents.
+
+Your answer is saved in plugin settings (and syncs with your settings across devices), and the note file itself is not renamed or changed. Previous and next weekly navigation and calendar dot indicators follow your saved answer.
+
+### When one filename is needed for two weeks
+
+If an older note already uses the filename that another week now needs under `GGGG-[W]WW`, Daily Notes NG will not overwrite the existing file. Instead, it shows a notice explaining that the filename is already used for the other week. To keep both weeks separate, rename (or move) the older note yourself in Obsidian, then open the other week again so Daily Notes NG can create its note cleanly.
 
 ## Automatic migration from older Daily Notes NG settings
 
@@ -125,16 +155,18 @@ On:  Journal/Daily/2026-03-24/2026-03-24.md
 
 When **Auto-generate periodic index** is turned on, Daily Notes NG creates a `.base` MOC dashboard file inside each journal's folder.
 
-## Navigation commands and ribbon button
+## Navigation commands, ribbon button, and calendar
 
 - **Left-ribbon icon (`Daily Notes NG: Open today`):** Opens or creates today's daily note (or opens the journal picker when multiple daily journals are enabled).
+- **Open calendar:** Opens or reveals the [calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) in the right sidebar, where you can click days, week numbers, month, quarter, and year targets.
 - **Open today's daily note:** Command Palette equivalent of the ribbon icon.
 - **Open previous/next daily, weekly, monthly, quarterly, or yearly note:** Moves backward or forward within the active note's journal, or opens the matching journal relative to today when the active note is not in a journal of that periodicity.
 
-See the [commands reference](/obsidian-daily-notes-ng/reference/commands/) for the complete list of 11 registered commands. Breadcrumb bars, header previous/next buttons, and a status bar date indicator are planned and not built yet.
+See the [commands reference](/obsidian-daily-notes-ng/reference/commands/) for the complete list of 12 registered commands. Breadcrumb bars, header previous/next buttons, and a status bar date indicator are planned and not built yet.
 
 ## Related pages
 
+- [Calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) — month grid with clickable periodic targets and dot indicators
 - [Multi-user identity](/obsidian-daily-notes-ng/features/identity/) — device registration, person and group scopes
 - [Folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/) — attachment-friendly storage mode and `.base` indexes
 - [Templates](/obsidian-daily-notes-ng/features/templates/) — built-in template variables and Templater integration

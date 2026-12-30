@@ -5,12 +5,13 @@ description: Registered Command Palette commands and ribbon actions
 
 All commands are available through Obsidian's Command Palette (`Ctrl/Cmd + P`) prefixed with **Daily Notes NG:**.
 
-## Navigation commands (works today)
+## Navigation and calendar commands (works today)
 
-Daily Notes NG registers 11 commands in the Command Palette:
+Daily Notes NG registers 12 commands in the Command Palette:
 
 | Command | Command ID | Description |
 |---------|------------|-------------|
+| Open calendar | `daily-notes-ng:open-calendar` | Opens or reveals the [calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) in the right sidebar. |
 | Open today's daily note | `daily-notes-ng:open-today` | Opens or creates today's daily note. Shows the journal picker if multiple daily journals are enabled for this device. |
 | Open previous daily note | `daily-notes-ng:open-prev-daily` | Opens the previous day's note within the active daily journal, or yesterday's note if the active note is not a daily note. |
 | Open next daily note | `daily-notes-ng:open-next-daily` | Opens the next day's note within the active daily journal, or tomorrow's note if the active note is not a daily note. |
@@ -23,14 +24,13 @@ Daily Notes NG registers 11 commands in the Command Palette:
 | Open previous yearly note | `daily-notes-ng:open-prev-yearly` | Opens the previous year's note. |
 | Open next yearly note | `daily-notes-ng:open-next-yearly` | Opens the next year's note. |
 
-Note that there are currently no separate commands to open the *current* weekly, monthly, quarterly, or yearly note directly; only **Open today's daily note** plus previous/next commands for all five periodicities are registered.
+There are no separate commands to open the current weekly, monthly, quarterly, or yearly note directly from the Command Palette; you can open them from the [calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) or use the previous and next commands above.
 
 ## Ribbon icon (works today)
 
-The left ribbon includes a calendar-check icon labeled **Daily Notes NG: Open today**. Clicking it opens or creates today's daily note directly (or opens the journal picker if you have multiple enabled daily journals). It does **not** open a calendar sidebar.
+The left ribbon includes a calendar-check icon labeled **Daily Notes NG: Open today**. Clicking it opens or creates today's daily note directly (or opens the journal picker if you have multiple enabled daily journals). It does **not** open the calendar sidebar; use the **Open calendar** command or the **Open on startup** setting for the calendar sidebar.
 
-## Calendar and other UI controls (planned, not built yet)
+## Other UI controls (planned, not built yet)
 
-- **Open calendar command:** Planned, not built yet. No **Open calendar** command is registered in the Command Palette today; see [Calendar](/obsidian-daily-notes-ng/features/calendar/).
 - **Note breadcrumbs and header prev/next bar:** Planned, not built yet. `BreadcrumbRenderer` is not registered or implemented yet.
 - **Status bar date display:** Planned, not built yet. `StatusBarDate` is not registered in the plugin yet.

@@ -14,7 +14,7 @@ A named destination for periodic notes. Each journal has a name, [periodicity](#
 One of five time granularities: **daily**, **weekly**, **monthly**, **quarterly**, or **yearly**. Each [journal](#journal-journal-definition) has exactly one periodicity.
 
 ### Periodic note
-A note created for a specific date in a specific [journal](#journal-journal-definition), such as `2026-03-24.md` in the "Personal" journal. Its filename is formatted using the journal's [Moment.js format string](https://momentjs.com/docs/#/displaying/format/).
+A note created for a specific date in a specific [journal](#journal-journal-definition), such as `2026-03-24.md` in the "Personal" journal. Its filename is formatted using the journal's [Moment.js format string](https://momentjs.com/docs/#/displaying/format/), which may include subfolders such as `YYYY/MM/YYYY-MM-DD`.
 
 ### Journal scope
 Determines who can see and use a journal. There are three scopes:
@@ -26,7 +26,10 @@ Determines who can see and use a journal. There are three scopes:
 See [scopes](/obsidian-daily-notes-ng/features/periodic-notes/#scopes).
 
 ### Journal picker
-A fuzzy search modal that appears when multiple enabled [journals](#journal-journal-definition) share the same [periodicity](#periodicity). For example, if you have three enabled daily journals, running **Open today's daily note** opens the picker so you can choose one.
+A fuzzy search modal that appears when multiple enabled [journals](#journal-journal-definition) share the same [periodicity](#periodicity). For example, if you have three enabled daily journals, running **Open today's daily note** or clicking a day in the [calendar sidebar](#calendar-sidebar) opens the picker so you can choose one.
+
+### Calendar sidebar
+The right-sidebar month grid opened with the **Open calendar** command or the **Open on startup** setting. It displays days, optional ISO 8601 week numbers, the month name, and (when enabled) quarter and year buttons, with dot indicators marking existing notes. See [Calendar](/obsidian-daily-notes-ng/features/calendar/).
 
 ## Identity system
 

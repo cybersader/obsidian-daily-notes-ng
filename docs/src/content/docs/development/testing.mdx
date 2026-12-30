@@ -31,19 +31,21 @@ bun test           # Run all tests
 bun test --watch   # Watch mode
 ```
 
-Tests live in `tests/` mirroring `src/`. The Obsidian API is mocked via `tests/preload.ts`, and `tests/helpers/fakeVault.ts` provides an in-memory vault for testing note creation and navigation.
+Tests live in `tests/` mirroring `src/`. The Obsidian API is mocked via `tests/preload.ts`, `tests/helpers/fakeVault.ts` provides an in-memory vault for testing note creation and navigation, and `tests/helpers/obsidianDom.ts` provides DOM helpers for testing the calendar view.
 
 ### What is covered by unit tests
 
+- `CalendarView`, `CalendarWidget`, `calendarUtils`, and DST-safe calendar grid calculations (`tests/calendar/*`)
 - [JournalResolver](/obsidian-daily-notes-ng/development/architecture/#journal-resolution-flow) scope filtering and `{{person}}` folder interpolation
-- `PeriodicNoteManager` note creation, concurrency safety, folder-note mode, `.base` MOC generation, and templates
+- `PeriodicNoteManager` note creation, concurrency safety, subfolder date formats, folder-note mode, `.base` MOC generation, templates, and legacy weekly format migration and disambiguation
 - `NavigationCommands` command registration and journal picker flow
 - `DateParser` and `DateSuggest` natural language date parsing and trigger rules
+- External settings sync reloads (`tests/externalSettings.test.ts`)
 - `DevicePreferences` `localStorage` read/write helpers
 - Frontmatter utility functions (`src/frontmatter/frontmatterUtils.ts`)
 - Date utilities, DST handling, and template variable resolution
 
-(Todo rollover and calendar grid logic are planned and not built yet, so they do not have implementation tests yet.)
+(Todo rollover and automatic frontmatter date tracking are planned and not built yet, so they do not have implementation tests yet.)
 
 ### What stays in CLI or E2E tests
 
