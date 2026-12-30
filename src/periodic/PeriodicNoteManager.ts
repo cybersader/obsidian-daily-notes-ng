@@ -32,6 +32,8 @@ function resolve<T>(journalValue: T | undefined, globalValue: T): T {
 export interface OpenPeriodicNoteOptions {
   /** Open the note in a new tab instead of the active tab. Defaults to false. */
   newLeaf?: boolean;
+  /** Asked right before a new note is created. Nothing is created when it resolves to false. */
+  confirmCreate?: () => Promise<boolean>;
 }
 
 /**
@@ -78,7 +80,7 @@ export class PeriodicNoteManager {
     }
 
     const newLeaf = options?.newLeaf ?? false;
-    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path, newLeaf);
+    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path, newLeaf, options?.confirmCreate);
     this.inFlightOpens.set(path, task);
     try {
       return await task;
@@ -94,7 +96,8 @@ export class PeriodicNoteManager {
     filename: string,
     useFolderNotes: boolean,
     path: string,
-    newLeaf: boolean
+    newLeaf: boolean,
+    confirmCreate?: () => Promise<boolean>
   ): Promise<TFile | null> {
     await this.debug.log('PeriodicNoteManager', 'openPeriodicNote called', {
       journal: journal.name,
@@ -118,6 +121,8 @@ export class PeriodicNoteManager {
       await this.openFile(existing, newLeaf);
       return existing;
     }
+
+    if (confirmCreate && !(await confirmCreate())) return null;
 
     await this.debug.log('PeriodicNoteManager', 'No existing note found, creating new', { path });
 

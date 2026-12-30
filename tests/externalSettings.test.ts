@@ -1,0 +1,32 @@
+import { Modal, moment } from 'obsidian';
+import { DEFAULT_SETTINGS } from '../src/constants';
+import DailyNotesNGPlugin from '../src/main';
+import { FakeVault } from './helpers/fakeVault';
+
+test('an answer given after settings sync from another device is saved', async () => {
+  moment.locale('en');
+  const vault = new FakeVault();
+  vault.seedFile('Journal/Weekly/2022-W52.md', 'last week of 2021');
+  const synced = structuredClone(DEFAULT_SETTINGS);
+  synced.identity.noteUuidAutoGenerate = false;
+  synced.folderNotes.autoGenerateBaseMoc = false;
+  synced.journals = [{
+    id: 'w', name: 'Weekly', periodicity: 'weekly', folder: 'Journal/Weekly', format: 'GGGG-[W]WW',
+    templatePath: '', scope: 'global', enabled: true, hasLegacyWeeklyNotes: true, legacyWeekLocale: 'en',
+  }];
+
+  const saved: any[] = [];
+  const plugin: any = new (DailyNotesNGPlugin as any)();
+  plugin.app = vault.createApp();
+  plugin.loadData = async () => structuredClone(synced);
+  plugin.saveData = async (data: any) => { saved.push(structuredClone(data)); };
+  plugin.debug = new Proxy({}, { get: () => async () => undefined });
+
+  await plugin.onExternalSettingsChange();
+  const opening = plugin.periodicManager.openPeriodicNote(moment('2021-12-29', 'YYYY-MM-DD', true), plugin.settings.journals[0]);
+  await new Promise((r) => setTimeout(r, 5));
+  (Modal as any).lastOpened.contentEl.findButtons()[0].click();
+
+  expect((await opening)?.path).toBe('Journal/Weekly/2022-W52.md');
+  expect(saved.at(-1)?.journals[0].legacyWeeklyResolutions).toEqual({ '2022-W52': '2021-W52' });
+});

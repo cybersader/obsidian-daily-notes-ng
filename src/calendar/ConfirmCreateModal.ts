@@ -10,19 +10,19 @@ import type { JournalDefinition } from '../settings/types';
 export class ConfirmCreateModal extends Modal {
   private date: moment.Moment;
   private journal: JournalDefinition;
-  private onConfirm: () => void;
+  private onAnswer: (create: boolean) => void;
   private confirmed = false;
 
   constructor(
     app: App,
     date: moment.Moment,
     journal: JournalDefinition,
-    onConfirm: () => void
+    onAnswer: (create: boolean) => void
   ) {
     super(app);
     this.date = date;
     this.journal = journal;
-    this.onConfirm = onConfirm;
+    this.onAnswer = onAnswer;
   }
 
   onOpen(): void {
@@ -56,14 +56,17 @@ export class ConfirmCreateModal extends Modal {
       attr: { type: 'button' },
     });
     createBtn.addEventListener('click', () => {
-      if (this.confirmed) return;
       this.confirmed = true;
       this.close();
-      this.onConfirm();
     });
   }
 
   onClose(): void {
     this.contentEl.empty();
+    this.onAnswer(this.confirmed);
   }
 }
+
+/** Ask whether to create the note. Closing or cancelling answers no. */
+export const confirmCreateNote = (app: App, date: moment.Moment, journal: JournalDefinition): Promise<boolean> =>
+  new Promise((resolve) => new ConfirmCreateModal(app, date, journal, resolve).open());

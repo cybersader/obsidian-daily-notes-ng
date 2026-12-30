@@ -154,13 +154,19 @@ if (typeof (globalThis as any).createFragment === 'undefined') {
 
 class MockModal {
   static lastOpened: MockModal | null = null;
+  static openCount = 0;
   app: any;
   title = '';
-  contentEl = new MockEl('div');
-  closed = false;
+  titleEl: any;
+  contentEl: any;
+  isOpen = false;
 
   constructor(app: any) {
     this.app = app;
+    // Tests that install a DOM get real elements; others get the small stand-in
+    const make = () => (typeof document !== 'undefined' ? document.createElement('div') : new MockEl('div'));
+    this.titleEl = make();
+    this.contentEl = make();
   }
 
   setTitle(title: string): this {
@@ -169,13 +175,15 @@ class MockModal {
   }
 
   open(): void {
+    this.isOpen = true;
     MockModal.lastOpened = this;
+    MockModal.openCount += 1;
     this.onOpen();
   }
 
   close(): void {
-    if (this.closed) return;
-    this.closed = true;
+    if (!this.isOpen) return;
+    this.isOpen = false;
     this.onClose();
   }
 
@@ -211,42 +219,6 @@ class MockFuzzySuggestModal<T> {
   }
 
   onChooseItem(_item: T, _evt?: MouseEvent | KeyboardEvent): void {}
-}
-
-class MockModal {
-  static lastOpened: MockModal | null = null;
-  static openCount = 0;
-  app: any;
-  titleEl: any;
-  contentEl: any;
-  isOpen = false;
-
-  constructor(app: any) {
-    this.app = app;
-    if (typeof document !== 'undefined') {
-      this.titleEl = document.createElement('div');
-      this.contentEl = document.createElement('div');
-    } else {
-      this.titleEl = { setText: () => {} };
-      this.contentEl = { empty: () => {} };
-    }
-  }
-
-  open(): void {
-    this.isOpen = true;
-    MockModal.lastOpened = this;
-    MockModal.openCount += 1;
-    this.onOpen();
-  }
-
-  close(): void {
-    if (!this.isOpen) return;
-    this.isOpen = false;
-    this.onClose();
-  }
-
-  onOpen(): void {}
-  onClose(): void {}
 }
 
 class MockItemView {

@@ -64,12 +64,7 @@ export default class DailyNotesNGPlugin extends Plugin {
     this.templaterBridge = new TemplaterBridge(this.app);
 
     // Initialize core managers
-    this.periodicManager = new PeriodicNoteManager(
-      this.app, this.settings, this.journalResolver,
-      this.userRegistry, this.noteUuidService,
-      this.templateEngine, this.templaterBridge, this.debug,
-      { saveSettings: () => this.saveSettings() }
-    );
+    this.periodicManager = this.createPeriodicManager();
     this.todoRollover = new TodoRollover(this.app, this.settings, this.debug);
     this.frontmatterTracker = new FrontmatterDateTracker(this.app, this.settings, this.debug);
 
@@ -165,16 +160,21 @@ export default class DailyNotesNGPlugin extends Plugin {
       this.personNoteService, this.groupRegistry, this.debug
     );
     this.templateEngine = new TemplateEngine(this.app, this.settings);
-    this.periodicManager = new PeriodicNoteManager(
-      this.app, this.settings, this.journalResolver,
-      this.userRegistry, this.noteUuidService,
-      this.templateEngine, this.templaterBridge, this.debug
-    );
+    this.periodicManager = this.createPeriodicManager();
     this.notifySettingsChanged();
     await this.debug.log('Plugin', 'Settings reloaded after sync', {
       journals: this.settings.journals.length,
       journalNames: this.settings.journals.map(j => j.name),
     });
+  }
+
+  private createPeriodicManager(): PeriodicNoteManager {
+    return new PeriodicNoteManager(
+      this.app, this.settings, this.journalResolver,
+      this.userRegistry, this.noteUuidService,
+      this.templateEngine, this.templaterBridge, this.debug,
+      { saveSettings: () => this.saveSettings() }
+    );
   }
 
   onSettingsChanged(listener: () => void): () => void {

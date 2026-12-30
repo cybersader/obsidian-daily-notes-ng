@@ -14,7 +14,7 @@ import {
   msUntilNextMidnight,
 } from './calendarUtils';
 import { CalendarWidget, type CalendarRenderState } from './CalendarWidget';
-import { ConfirmCreateModal } from './ConfirmCreateModal';
+import { confirmCreateNote } from './ConfirmCreateModal';
 
 export const CALENDAR_VIEW_TYPE = 'daily-notes-ng-calendar';
 
@@ -157,7 +157,7 @@ export class CalendarView extends ItemView {
 
     const displayedMonth = this.widget.getDisplayedMonth();
     const weekStart = calendarSettings.weekStart;
-    const showWeekNumbers = calendarSettings.showWeekNumbers || weeklyJournals.length > 0;
+    const showWeekNumbers = calendarSettings.showWeekNumbers;
     const showQuarterTarget = quarterlyJournals.length > 0;
     const showYearTarget = yearlyJournals.length > 0;
     const showDots = calendarSettings.dotIndicators;
@@ -316,20 +316,9 @@ export class CalendarView extends ItemView {
     journal: JournalDefinition,
     newLeaf: boolean
   ): Promise<void> {
-    const existing = this.plugin.periodicManager.getExistingNote(date, journal);
-    if (existing) {
-      await this.plugin.periodicManager.openPeriodicNote(date, journal, { newLeaf });
-      return;
-    }
-
-    if (!this.plugin.settings.calendar.confirmBeforeCreate) {
-      await this.plugin.periodicManager.openPeriodicNote(date, journal, { newLeaf });
-      return;
-    }
-
-    const modal = new ConfirmCreateModal(this.plugin.app, date, journal, () => {
-      void this.plugin.periodicManager.openPeriodicNote(date, journal, { newLeaf });
-    });
-    modal.open();
+    const confirmCreate = this.plugin.settings.calendar.confirmBeforeCreate
+      ? () => confirmCreateNote(this.plugin.app, date, journal)
+      : undefined;
+    await this.plugin.periodicManager.openPeriodicNote(date, journal, { newLeaf, confirmCreate });
   }
 }

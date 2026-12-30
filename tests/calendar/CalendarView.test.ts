@@ -209,7 +209,7 @@ describe('CalendarView', () => {
     await view.onClose();
   });
 
-  test('shows week numbers, quarter, and year targets only when matching journal is enabled or showWeekNumbers is on', async () => {
+  test('week numbers follow their setting; quarter and year targets need a matching journal', async () => {
     const baseJournals = DEFAULT_JOURNALS.map((j) => ({ ...j }));
 
     // Default: daily on, weekly/monthly/quarterly/yearly off, showWeekNumbers on
@@ -230,17 +230,54 @@ describe('CalendarView', () => {
     expect(h2.container.querySelectorAll('.dnng-calendar-week-num').length).toBe(0);
     await h2.view.onClose();
 
-    // showWeekNumbers off, weekly/quarterly/yearly enabled -> all three targets appear
+    // showWeekNumbers off, weekly/quarterly/yearly enabled -> week numbers stay hidden, other targets appear
     const allEnabled = DEFAULT_JOURNALS.map((j) => ({ ...j, enabled: true }));
     const h3 = createCalendarHarness({
       journals: allEnabled,
       calendar: { ...DEFAULT_SETTINGS.calendar, showWeekNumbers: false },
     });
     await h3.view.onOpen();
-    expect(h3.container.querySelectorAll('.dnng-calendar-week-num').length).toBe(5);
+    expect(h3.container.querySelectorAll('.dnng-calendar-week-num').length).toBe(0);
     expect(h3.container.querySelector('.dnng-calendar-quarter-btn')?.textContent).toBe('Q4');
     expect(h3.container.querySelector('.dnng-calendar-year-btn')?.textContent).toBe('2026');
     await h3.view.onClose();
+  });
+
+  test('asks which week an unclear older note is for, and never offers to create over it', async () => {
+    const weekly: JournalDefinition = {
+      ...DEFAULT_JOURNALS.find((j) => j.periodicity === 'weekly')!,
+      enabled: true, format: 'GGGG-[W]WW', hasLegacyWeeklyNotes: true, legacyWeekLocale: 'en',
+    };
+    setSystemTime(new Date(2022, 0, 1, 12, 0, 0));
+    const { vault, view, container } = createCalendarHarness({ journals: [weekly] });
+    vault.seedFile('Journal/Weekly/2022-W52.md', 'last week of 2021');
+    await view.onOpen();
+
+    (container.querySelector('[data-week-key="2021-W52"]') as HTMLButtonElement).click();
+    await waitMs(10);
+
+    expect((Modal as any).lastOpened.title).toBe('Which week is this note for?');
+    const choice = [...(Modal as any).lastOpened.contentEl.querySelectorAll('button')]
+      .find((b: any) => b.textContent === 'Dec 27, 2021 to Jan 2, 2022') as HTMLButtonElement;
+    choice.click();
+    await waitMs(10);
+
+    expect(vault.openedFiles.at(-1)?.path).toBe('Journal/Weekly/2022-W52.md');
+    expect((Modal as any).openCount).toBe(1);
+    expect(vault.createCalls).toHaveLength(0);
+  });
+
+  test('clicking a missing day twice asks once and creates one note', async () => {
+    const { vault, view, container } = createCalendarHarness();
+    await view.onOpen();
+    const day = container.querySelector('button[data-date="2026-12-15"]') as HTMLButtonElement;
+    day.click();
+    day.click();
+    await waitMs(10);
+    expect((Modal as any).openCount).toBe(1);
+    ((Modal as any).lastOpened.contentEl.querySelector('button.mod-cta') as HTMLButtonElement).click();
+    await waitMs(10);
+    expect(vault.createCalls.map((c) => c.path)).toEqual(['Journal/Daily/2026-12-15.md']);
   });
 
   test('renders dot indicators on days, weeks, month, quarter, and year when notes exist and respects dotIndicators setting', async () => {
