@@ -198,24 +198,20 @@ function parseRelativePhrase(text: string): DurationMap | null {
   return null;
 }
 
+/**
+ * Whether to recalculate this duration on the calendar. Fractions such as "half a month" and
+ * plain times such as "in 2 hours" keep chrono's own result. Whole days and weeks are included
+ * because chrono can land one day off near midnight when the clocks change in between.
+ */
 function shouldClampDuration(duration: DurationMap): boolean {
-  const hasCalendarUnit =
-    'year' in duration || 'quarter' in duration || 'month' in duration;
-  if (!hasCalendarUnit) {
-    return false;
-  }
+  const calendarUnits: TimeUnit[] = ['year', 'quarter', 'month'];
+  const dayUnits: TimeUnit[] = ['week', 'day'];
+  const timeUnits: TimeUnit[] = ['hour', 'minute', 'second', 'millisecond'];
+  const has = (unit: TimeUnit) => duration[unit] !== undefined;
+  const whole = (unit: TimeUnit) => !has(unit) || Number.isInteger(duration[unit]);
 
-  if (duration.year !== undefined && !Number.isInteger(duration.year)) {
-    return false;
-  }
-  if (duration.quarter !== undefined && !Number.isInteger(duration.quarter)) {
-    return false;
-  }
-  if (duration.month !== undefined && !Number.isInteger(duration.month)) {
-    return false;
-  }
-
-  return true;
+  if (calendarUnits.some(has)) return calendarUnits.every(whole);
+  return dayUnits.some(has) && dayUnits.every(whole) && !timeUnits.some(has);
 }
 
 function daysInMonth(year: number, month1Based: number): number {
