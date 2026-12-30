@@ -10,6 +10,7 @@ Type a trigger character (default `@`) followed by a natural language date expre
 - Type `@` followed by at least two characters describing a date (for example, `@tomorrow` or `@in 3 days`).
 - The suggester ignores `@` inside email addresses such as `alice@example.com`.
 - Suggestions appear only when the text after the trigger is a standalone date phrase (optionally preceded by `the`), so prose like `@alice went home tomorrow` does not accidentally erase words before the date.
+- Relative month, quarter, and year phrases keep the same day number, or fall back to the last day of the target month when that day does not exist (for example, `@last month` on March 31, 2026 resolves to `[[2026-02-28]]`).
 
 ## Examples
 
