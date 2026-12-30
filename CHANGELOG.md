@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-30
 
 ### Added
 - Calendar sidebar view opened with the **Open calendar** command or **Open on startup** setting
@@ -14,6 +14,7 @@
 - Startup notice and **Use corrected format** button in journal settings to switch older `gggg-[W]WW` weekly journals to `GGGG-[W]WW` without renaming or modifying existing files, while keeping older New Year weekly notes findable and prompting once when an older filename could mean two weeks
 
 ### Changed
+- The plugin description, README and docs now list only features that work. To-do rollover, automatic created and modified dates, and Periodic Notes import are marked as planned
 - New weekly journals now default to `GGGG-[W]WW` (ISO week-year and ISO week number) instead of `gggg-[W]WW`
 
 ### Fixed
