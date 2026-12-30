@@ -5,6 +5,7 @@
 ### Added
 - Calendar sidebar view opened with the **Open calendar** command or **Open on startup** setting
 - Clickable days, ISO week numbers, month, quarter (when a quarterly journal is enabled), and year (when a yearly journal is enabled) in the calendar sidebar, with dot indicators for existing notes
+- Larger calendar buttons on phones and tablets, so they are easy to tap
 - `Ctrl/Cmd+click` and middle-click support in the calendar sidebar to open notes in a new tab
 - Confirmation dialog before creating new notes from the calendar sidebar (**Confirm before creating** setting, on by default)
 - **Week start** dropdown (Sunday, Monday, or Saturday) in Calendar settings, alongside working **Open on startup**, **Show week numbers**, and **Dot indicators** toggles

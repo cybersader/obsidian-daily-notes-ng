@@ -232,6 +232,37 @@
   opacity: 0.65;
 }
 
+/* Phones and tablets need targets large enough for a finger */
+.is-mobile .dnng-calendar-container .dnng-calendar-day,
+.is-mobile .dnng-calendar-container .dnng-calendar-week-num,
+.is-mobile .dnng-calendar-container .dnng-calendar-title-btn,
+.is-mobile .dnng-calendar-container .dnng-calendar-period-btn,
+.is-mobile .dnng-calendar-container .dnng-calendar-nav-btn {
+  min-height: 44px;
+}
+
+.is-mobile .dnng-calendar-container .dnng-calendar-nav-btn,
+.is-mobile .dnng-calendar-container .dnng-calendar-period-btn {
+  min-width: 44px;
+}
+
+.is-mobile .dnng-calendar-nav-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.is-mobile .dnng-calendar-title-group {
+  align-items: center;
+}
+
+.is-mobile .dnng-calendar-grid.dnng-has-week-numbers {
+  grid-template-columns: 32px repeat(7, minmax(0, 1fr));
+}
+
+.is-mobile .dnng-calendar-dot {
+  bottom: 6px;
+}
+
 .dnng-confirm-modal-message {
   margin: 0 0 16px;
   color: var(--text-normal);
