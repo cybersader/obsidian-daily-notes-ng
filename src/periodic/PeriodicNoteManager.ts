@@ -1,4 +1,4 @@
-import { App, TFile, TFolder, normalizePath } from 'obsidian';
+import { App, Notice, TFile, TFolder, normalizePath } from 'obsidian';
 import type { DailyNotesNGSettings, JournalDefinition } from '../settings/types';
 import type { JournalResolver } from '../identity/JournalResolver';
 import type { UserRegistry } from '../identity/UserRegistry';
@@ -7,11 +7,33 @@ import type { TemplateEngine } from '../templates/TemplateEngine';
 import type { TemplaterBridge } from '../templates/TemplaterBridge';
 import { buildTemplateContext } from '../templates/templateVariables';
 import { DEFAULT_BASE_MOC_TEMPLATE } from '../constants';
+import { parseNotePath } from './dateUtils';
+import {
+  askWeeklyNoteOwnerModal,
+  formatIsoWeekRange,
+  getLegacyWeeklyFilenames,
+  getPossibleIsoWeeksForWeeklyFilename,
+  legacyWeeklyLocale,
+  usesLegacyWeeklyLookup,
+  type WeeklyDisambiguationRequest,
+} from './legacyWeekly';
 import type { DebugLog } from '../utils/debug';
+
+export interface PeriodicNoteManagerOptions {
+  saveSettings?: () => Promise<void>;
+  askWeeklyNoteOwner?: (request: WeeklyDisambiguationRequest) => Promise<string | null>;
+}
 
 /** Resolve per-journal override vs global setting. */
 function resolve<T>(journalValue: T | undefined, globalValue: T): T {
   return journalValue !== undefined ? journalValue : globalValue;
+}
+
+export interface OpenPeriodicNoteOptions {
+  /** Open the note in a new tab instead of the active tab. Defaults to false. */
+  newLeaf?: boolean;
+  /** Asked right before a new note is created. Nothing is created when it resolves to false. */
+  confirmCreate?: () => Promise<boolean>;
 }
 
 /**
@@ -19,6 +41,11 @@ function resolve<T>(journalValue: T | undefined, globalValue: T): T {
  * All behavior settings are resolved per-journal: journal override ?? global default.
  */
 export class PeriodicNoteManager {
+  private inFlightOpens = new Map<string, Promise<TFile | null>>();
+  private inFlightFolders = new Map<string, Promise<void>>();
+  private inFlightBaseMocs = new Map<string, Promise<void>>();
+  private inFlightDisambiguations = new Map<string, Promise<string | null>>();
+
   constructor(
     private app: App,
     private settings: DailyNotesNGSettings,
@@ -27,10 +54,15 @@ export class PeriodicNoteManager {
     private noteUuidService: NoteUuidService,
     private templateEngine: TemplateEngine,
     private templaterBridge: TemplaterBridge,
-    private debug: DebugLog
+    private debug: DebugLog,
+    private options: PeriodicNoteManagerOptions = {}
   ) {}
 
-  async openPeriodicNote(date: moment.Moment, journal: JournalDefinition): Promise<TFile | null> {
+  async openPeriodicNote(
+    date: moment.Moment,
+    journal: JournalDefinition,
+    options?: OpenPeriodicNoteOptions
+  ): Promise<TFile | null> {
     if (!journal.enabled) {
       await this.debug.warn('PeriodicNoteManager', `Journal "${journal.name}" is disabled, skipping`);
       return null;
@@ -40,7 +72,33 @@ export class PeriodicNoteManager {
     const filename = date.format(journal.format);
     const useFolderNotes = resolve(journal.folderNoteMode, this.settings.folderNotes.enabled);
     const path = this.resolveNotePath(folder, filename, useFolderNotes);
+    const alternatePath = this.resolveNotePath(folder, filename, !useFolderNotes);
 
+    const pending = this.inFlightOpens.get(path) ?? this.inFlightOpens.get(alternatePath);
+    if (pending) {
+      return pending;
+    }
+
+    const newLeaf = options?.newLeaf ?? false;
+    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path, newLeaf, options?.confirmCreate);
+    this.inFlightOpens.set(path, task);
+    try {
+      return await task;
+    } finally {
+      this.inFlightOpens.delete(path);
+    }
+  }
+
+  private async openPeriodicNoteImpl(
+    date: moment.Moment,
+    journal: JournalDefinition,
+    folder: string,
+    filename: string,
+    useFolderNotes: boolean,
+    path: string,
+    newLeaf: boolean,
+    confirmCreate?: () => Promise<boolean>
+  ): Promise<TFile | null> {
     await this.debug.log('PeriodicNoteManager', 'openPeriodicNote called', {
       journal: journal.name,
       scope: journal.scope,
@@ -53,13 +111,18 @@ export class PeriodicNoteManager {
     });
 
     // Check if note already exists (checks both flat and folder-note paths)
-    const existing = this.findExistingNote(folder, filename, useFolderNotes);
+    const existing = usesLegacyWeeklyLookup(journal)
+      ? await this.resolveLegacyWeeklyOpen(date, journal, folder, filename, useFolderNotes)
+      : this.findExistingNote(folder, filename, useFolderNotes);
+    if (existing === 'abort') return null;
     if (existing) {
       await this.debug.log('PeriodicNoteManager', 'Found existing note', { path: existing.path });
       await this.ensureBaseMoc(folder, journal);
-      await this.openFile(existing);
+      await this.openFile(existing, newLeaf);
       return existing;
     }
+
+    if (confirmCreate && !(await confirmCreate())) return null;
 
     await this.debug.log('PeriodicNoteManager', 'No existing note found, creating new', { path });
 
@@ -67,9 +130,10 @@ export class PeriodicNoteManager {
     await this.ensureFolderExists(folder);
     await this.ensureBaseMoc(folder, journal);
 
-    // In folder-note mode, also create the note's subfolder
-    if (useFolderNotes) {
-      await this.ensureFolderExists(normalizePath(`${folder}/${filename}`));
+    // Ensure date-format subfolders and any folder-note directory exist
+    const parentDir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    if (parentDir && parentDir !== folder) {
+      await this.ensureFolderExists(parentDir);
     }
 
     let content = '';
@@ -77,7 +141,7 @@ export class PeriodicNoteManager {
     // Apply template if configured
     if (journal.templatePath) {
       const personName = this.journalResolver.getCurrentPersonName();
-      const context = buildTemplateContext(filename, date, personName ?? undefined);
+      const context = buildTemplateContext(this.extractNoteTitle(filename), date, personName ?? undefined);
       const useTemplater = resolve(journal.useTemplater, this.settings.templates.useTemplater);
 
       if (useTemplater && this.templaterBridge.isAvailable()) {
@@ -92,6 +156,11 @@ export class PeriodicNoteManager {
 
     // Create the file
     const newFile = await this.app.vault.create(path, content);
+
+    if (usesLegacyWeeklyLookup(journal) && getPossibleIsoWeeksForWeeklyFilename(filename, legacyWeeklyLocale(journal) || undefined).length > 1) {
+      journal.legacyWeeklyResolutions = { ...journal.legacyWeeklyResolutions, [filename]: filename };
+      await this.options.saveSettings?.();
+    }
 
     // Add frontmatter via processFrontMatter
     const autoCreator = resolve(journal.autoSetCreator, this.settings.identity.autoSetCreator);
@@ -126,11 +195,16 @@ export class PeriodicNoteManager {
 
     // Let Templater process the file after creation
     const useTemplater = resolve(journal.useTemplater, this.settings.templates.useTemplater);
-    if (journal.templatePath && useTemplater && this.templaterBridge.isAvailable()) {
+    const shouldUseTemplater = Boolean(journal.templatePath && useTemplater && this.templaterBridge.isAvailable());
+    if (shouldUseTemplater) {
       await this.templaterBridge.processFile(newFile);
     }
 
-    await this.openFile(newFile);
+    await this.openFile(newFile, newLeaf);
+
+    if (shouldUseTemplater) {
+      await this.templaterBridge.jumpToCursor(newFile);
+    }
     return newFile;
   }
 
@@ -139,6 +213,9 @@ export class PeriodicNoteManager {
     const folder = this.journalResolver.resolveFolder(journal);
     const filename = date.format(journal.format);
     const useFolderNotes = resolve(journal.folderNoteMode, this.settings.folderNotes.enabled);
+    if (usesLegacyWeeklyLookup(journal)) {
+      return this.findCertainLegacyWeeklyNote(date, journal, folder, filename, useFolderNotes);
+    }
     return this.findExistingNote(folder, filename, useFolderNotes);
   }
 
@@ -149,27 +226,119 @@ export class PeriodicNoteManager {
     const folderObj = this.app.vault.getAbstractFileByPath(folder);
     if (!(folderObj instanceof TFolder)) return [];
 
-    const useFolderNotes = resolve(journal.folderNoteMode, this.settings.folderNotes.enabled);
     const notes: TFile[] = [];
-
-    if (useFolderNotes) {
-      for (const child of folderObj.children) {
-        if (child instanceof TFolder) {
-          const noteFile = child.children.find(
-            (f): f is TFile => f instanceof TFile && f.basename === child.name && f.extension === 'md'
-          );
-          if (noteFile) notes.push(noteFile);
-        }
-      }
-    }
-
-    for (const child of folderObj.children) {
-      if (child instanceof TFile && child.extension === 'md' && !notes.includes(child)) {
-        notes.push(child);
-      }
-    }
-
+    this.collectMatchingNotes(folderObj, folder, journal.format, legacyWeeklyLocale(journal), notes);
     return notes;
+  }
+
+  private collectMatchingNotes(
+    dir: TFolder,
+    rootFolder: string,
+    format: string,
+    legacyLocale: string | false,
+    results: TFile[]
+  ): void {
+    for (const child of dir.children) {
+      if (child instanceof TFolder) {
+        this.collectMatchingNotes(child, rootFolder, format, legacyLocale, results);
+      } else if (
+        child instanceof TFile &&
+        child.extension === 'md' &&
+        parseNotePath(child.path, rootFolder, format, legacyLocale) !== null
+      ) {
+        results.push(child);
+      }
+    }
+  }
+
+  private findCertainLegacyWeeklyNote(
+    date: moment.Moment, journal: JournalDefinition, folder: string, requestedWeek: string, useFolderNotes: boolean
+  ): TFile | null {
+    const res = journal.legacyWeeklyResolutions;
+    for (const name of [requestedWeek, ...getLegacyWeeklyFilenames(date, legacyWeeklyLocale(journal) || undefined)]) {
+      const file = this.findExistingNote(folder, name, useFolderNotes);
+      if (!file) continue;
+      const possible = getPossibleIsoWeeksForWeeklyFilename(name, legacyWeeklyLocale(journal) || undefined);
+      if (res?.[name] === requestedWeek || (possible.length === 1 && possible[0] === requestedWeek)) return file;
+    }
+    return null;
+  }
+
+  private async resolveLegacyWeeklyOpen(
+    date: moment.Moment, journal: JournalDefinition, folder: string, requestedWeek: string, useFolderNotes: boolean
+  ): Promise<TFile | 'abort' | null> {
+    const entries = [requestedWeek, ...getLegacyWeeklyFilenames(date, legacyWeeklyLocale(journal) || undefined)].map((name) => ({
+      name, file: this.findExistingNote(folder, name, useFolderNotes),
+    }));
+
+    let staleRemoved = false;
+    for (const { name, file } of entries) {
+      if (!file && journal.legacyWeeklyResolutions?.[name]) {
+        delete journal.legacyWeeklyResolutions[name];
+        staleRemoved = true;
+      }
+    }
+    if (staleRemoved) await this.options.saveSettings?.();
+
+    const [canonical, ...legacyEntries] = entries;
+    let canonicalBlockedBy: string | null = null;
+
+    if (canonical.file) {
+      const confirmedLegacy = legacyEntries.find((e) => e.file && journal.legacyWeeklyResolutions?.[e.name] === requestedWeek);
+      if (confirmedLegacy?.file) return confirmedLegacy.file;
+      const owner = await this.resolveCandidateOwner(canonical.file, canonical.name, journal, requestedWeek);
+      if (!owner) return 'abort';
+      if (owner === requestedWeek) return canonical.file;
+      canonicalBlockedBy = owner;
+    }
+
+    for (const { name, file } of legacyEntries) {
+      if (!file) continue;
+      const owner = await this.resolveCandidateOwner(file, name, journal, requestedWeek);
+      if (!owner) return 'abort';
+      if (owner === requestedWeek) return file;
+    }
+
+    if (canonical.file && canonicalBlockedBy) {
+      new Notice(
+        `Could not create a weekly note for ${formatIsoWeekRange(requestedWeek)} because ` +
+        `${canonical.file.name} is already used for ${formatIsoWeekRange(canonicalBlockedBy)}. ` +
+        `Rename or move that file first to keep both weeks separate.`,
+        10000
+      );
+      return 'abort';
+    }
+    return null;
+  }
+
+  private async resolveCandidateOwner(
+    file: TFile, candidateName: string, journal: JournalDefinition, requestedWeek: string
+  ): Promise<string | null> {
+    const possible = getPossibleIsoWeeksForWeeklyFilename(candidateName, legacyWeeklyLocale(journal) || undefined);
+    if (possible.length <= 1) return possible[0] ?? requestedWeek;
+    const remembered = journal.legacyWeeklyResolutions?.[candidateName];
+    if (remembered && possible.includes(remembered)) return remembered;
+
+    const otherWeek = possible.find((w) => w !== requestedWeek)!;
+    const key = `${journal.id}::${candidateName}`;
+    let pending = this.inFlightDisambiguations.get(key);
+    if (!pending) {
+      const ask = this.options.askWeeklyNoteOwner ?? ((req) => askWeeklyNoteOwnerModal(this.app, req));
+      pending = (async () => {
+        const chosen = await ask({
+          file, journal, requestedWeek, otherWeek,
+          requestedLabel: formatIsoWeekRange(requestedWeek),
+          otherLabel: formatIsoWeekRange(otherWeek),
+        });
+        if (chosen) {
+          journal.legacyWeeklyResolutions = { ...journal.legacyWeeklyResolutions, [candidateName]: chosen };
+          await this.options.saveSettings?.();
+        }
+        return chosen;
+      })().finally(() => this.inFlightDisambiguations.delete(key));
+      this.inFlightDisambiguations.set(key, pending);
+    }
+    return pending;
   }
 
   /**
@@ -184,11 +353,17 @@ export class PeriodicNoteManager {
     return resolve(journal.autoGenerateBaseMoc, this.settings.folderNotes.autoGenerateBaseMoc);
   }
 
+  private extractNoteTitle(filename: string): string {
+    const clean = normalizePath(filename);
+    return clean.split('/').pop() ?? clean;
+  }
+
   private resolveNotePath(folder: string, filename: string, useFolderNotes: boolean): string {
+    const clean = normalizePath(filename);
     if (useFolderNotes) {
-      return normalizePath(`${folder}/${filename}/${filename}.md`);
+      return normalizePath(`${folder}/${clean}/${this.extractNoteTitle(clean)}.md`);
     }
-    return normalizePath(`${folder}/${filename}.md`);
+    return normalizePath(`${folder}/${clean}.md`);
   }
 
   private findExistingNote(folder: string, filename: string, useFolderNotes: boolean): TFile | null {
@@ -196,9 +371,7 @@ export class PeriodicNoteManager {
     const primary = this.app.vault.getAbstractFileByPath(primaryPath);
     if (primary instanceof TFile) return primary;
 
-    const fallbackPath = useFolderNotes
-      ? normalizePath(`${folder}/${filename}.md`)
-      : normalizePath(`${folder}/${filename}/${filename}.md`);
+    const fallbackPath = this.resolveNotePath(folder, filename, !useFolderNotes);
     const fallback = this.app.vault.getAbstractFileByPath(fallbackPath);
     if (fallback instanceof TFile) return fallback;
 
@@ -214,28 +387,61 @@ export class PeriodicNoteManager {
 
     if (this.app.vault.getAbstractFileByPath(basePath)) return;
 
-    const template = this.settings.folderNotes.baseMocTemplate || DEFAULT_BASE_MOC_TEMPLATE;
-    await this.app.vault.create(basePath, template);
+    const pending = this.inFlightBaseMocs.get(basePath);
+    if (pending) {
+      await pending;
+      return;
+    }
 
-    await this.debug.log('Created .base MOC', { basePath });
+    const template = this.settings.folderNotes.baseMocTemplate || DEFAULT_BASE_MOC_TEMPLATE;
+    const task = (async () => {
+      if (this.app.vault.getAbstractFileByPath(basePath)) return;
+      await this.app.vault.create(basePath, template);
+      await this.debug.log('Created .base MOC', { basePath });
+    })();
+
+    this.inFlightBaseMocs.set(basePath, task);
+    try {
+      await task;
+    } finally {
+      this.inFlightBaseMocs.delete(basePath);
+    }
   }
 
   private async ensureFolderExists(folderPath: string): Promise<void> {
     const normalized = normalizePath(folderPath);
-    if (this.app.vault.getAbstractFileByPath(normalized)) return;
+    if (!normalized || this.app.vault.getAbstractFileByPath(normalized)) return;
 
     const parts = normalized.split('/');
     let current = '';
     for (const part of parts) {
       current = current ? `${current}/${part}` : part;
-      if (!this.app.vault.getAbstractFileByPath(current)) {
-        await this.app.vault.createFolder(current);
+      if (this.app.vault.getAbstractFileByPath(current)) continue;
+
+      const pending = this.inFlightFolders.get(current);
+      if (pending) {
+        await pending;
+        continue;
+      }
+
+      const target = current;
+      const task = (async () => {
+        if (!this.app.vault.getAbstractFileByPath(target)) {
+          await this.app.vault.createFolder(target);
+        }
+      })();
+
+      this.inFlightFolders.set(target, task);
+      try {
+        await task;
+      } finally {
+        this.inFlightFolders.delete(target);
       }
     }
   }
 
-  private async openFile(file: TFile): Promise<void> {
-    const leaf = this.app.workspace.getLeaf(false);
+  private async openFile(file: TFile, newLeaf = false): Promise<void> {
+    const leaf = this.app.workspace.getLeaf(newLeaf ? 'tab' : false);
     await leaf.openFile(file);
   }
 }

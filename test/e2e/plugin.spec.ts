@@ -56,36 +56,20 @@ describe('Daily Notes NG', () => {
   it('settings tab renders without errors', async () => {
     await browser.executeObsidianCommand('app:open-settings');
 
-    // Wait for settings modal
+    // Newer Obsidian versions show settings in a separate window, so read the
+    // settings tab through the app instead of searching the main window.
     await browser.waitUntil(async () => {
-      return await $('.modal').isDisplayed();
-    }, { timeout: 5000, timeoutMsg: 'Settings modal did not open' });
-
-    // Navigate to plugin settings tab
-    const opened = await browser.execute(() => {
-      const app = (window as any).app;
-      const tab = app.setting?.pluginTabs?.find(
-        (t: any) => t.id === 'daily-notes-ng'
-      );
-      if (tab) {
-        app.setting.openTabById('daily-notes-ng');
-        return true;
-      }
-      return false;
-    });
-
-    if (opened) {
-      // Check journal cards exist
-      await browser.waitUntil(async () => {
-        return await $('.dnng-journal-card').isExisting();
-      }, { timeout: 5000 });
-
-      const cardCount = await $$('.dnng-journal-card').length;
-      expect(cardCount).toBeGreaterThan(0);
-    }
+      return await browser.execute(() => {
+        const setting = (window as any).app.setting;
+        if (!setting.pluginTabs?.some((t: any) => t.id === 'daily-notes-ng')) return false;
+        if (setting.activeTab?.id !== 'daily-notes-ng') setting.openTabById('daily-notes-ng');
+        const el = setting.activeTab?.containerEl;
+        return !!el?.isConnected && el.querySelectorAll('.dnng-journal-card').length > 0;
+      });
+    }, { timeout: 10000, timeoutMsg: 'Daily Notes NG settings did not show any journal cards' });
 
     // Close settings
-    await browser.keys(['Escape']);
+    await browser.execute(() => (window as any).app.setting.close());
   });
 
   it('no console errors from plugin', async () => {

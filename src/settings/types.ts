@@ -39,6 +39,13 @@ export interface JournalDefinition {
   creatorFieldName?: string;
   autoGenerateUuid?: boolean;
   uuidProperty?: string;
+
+  /** Set when upgraded from gggg-[W]WW so older New Year weekly notes remain findable. */
+  hasLegacyWeeklyNotes?: boolean;
+  /** Obsidian language when upgraded. The older names depend on it, so later language changes must not. */
+  legacyWeekLocale?: string;
+  /** Remembered owner week (GGGG-[W]WW) for ambiguous weekly filenames. */
+  legacyWeeklyResolutions?: Record<string, string>;
 }
 
 export interface DeviceUserMapping {
@@ -75,6 +82,7 @@ export interface DailyNotesNGSettings {
     showWeekNumbers: boolean;
     weekStart: 0 | 1 | 6;
     dotIndicators: boolean;
+    confirmBeforeCreate: boolean;
   };
   templates: {
     useTemplater: boolean;
@@ -124,6 +132,8 @@ export interface DailyNotesNGSettings {
     consoleOutput: boolean;
     categories: Record<string, boolean>;
   };
+
+  weeklyFormatNoticeDismissed?: boolean;
 
   /** @deprecated Old format — migrated to journals[] on first load */
   periodic?: Record<Periodicity, PeriodicConfig>;

@@ -1,19 +1,61 @@
 ---
 title: Calendar
-description: Month-view calendar sidebar
+description: Month-view calendar sidebar for browsing and opening periodic notes
 ---
 
-The calendar sidebar provides a visual month grid for navigating daily notes.
-
-## Features
-
-- Click any day to open or create a daily note
-- Dot indicators show which days have existing notes
-- Navigate between months with arrow buttons
-- Configurable week start day (Sunday, Monday, or Saturday)
-- Optional ISO week numbers
+Daily Notes NG includes an interactive month-view calendar in the right sidebar. You can use it to see which dates and periods already have notes and to open or create daily, weekly, monthly, quarterly, and yearly notes.
 
 ## Opening the calendar
 
-- Click the **calendar icon** in the left ribbon
-- Or use the command: **Daily Notes NG: Open calendar**
+- Open the Command Palette (`Ctrl/Cmd + P`) and run **Daily Notes NG: Open calendar**. If the calendar sidebar is already open, this reveals it.
+- To open the calendar automatically whenever Obsidian starts, turn on **Open on startup** in **Settings > Daily Notes NG > Calendar**.
+
+Clicking the calendar icon in the left ribbon (**Daily Notes NG: Open today**) still opens or creates today's daily note directly rather than opening the calendar sidebar.
+
+## Browsing months
+
+The header at the top of the calendar includes previous month and next month arrows along with a **Today** button that jumps back to the month containing today. Today's date is highlighted in the grid and updates automatically after midnight. If you are viewing the current month when the month changes, the calendar advances to the new month on its own.
+
+## Opening and creating notes
+
+Clicking a target in the calendar opens the matching periodic note or creates it if it does not exist yet:
+
+- **Days:** Click any day in the grid (including leading and trailing days from adjacent months) to open or create a daily note.
+- **Week numbers:** When **Show week numbers** is turned on, click a week number in the left `W` column to open or create that week's weekly note.
+- **Month:** Click the month name in the header to open or create a monthly note for the displayed month.
+- **Quarter:** When at least one quarterly journal is enabled for this device, a quarter button (`Q1` through `Q4`) appears below the header. Click it to open or create the quarterly note for the displayed month's quarter.
+- **Year:** When at least one yearly journal is enabled for this device, the year in the header becomes a button. Click it to open or create that year's yearly note. When no yearly journal is enabled, the year displays as plain text.
+
+If more than one enabled journal matches the clicked periodicity, the [journal picker](/obsidian-daily-notes-ng/features/periodic-notes/#journal-picker) opens so you can choose which journal to open. If no enabled journal matches that periodicity, a notice explains why.
+
+### Opening in a new tab
+
+Left-clicking any day, week number, month, quarter, or year opens the note in the active tab. Use `Ctrl+click` (Windows and Linux), `Cmd+click` (macOS), or middle-click to open the note in a new tab instead.
+
+## Dot indicators
+
+When **Dot indicators** is turned on (the default), a dot appears beneath any day, week number, month, quarter, or year that already has an existing note in at least one enabled journal for that periodicity. Dots update automatically when notes are created, deleted, or renamed in your vault, or when plugin settings change.
+
+## Confirmation before creating
+
+When **Confirm before creating** is turned on (the default), clicking a day or period that does not yet have a note opens a dialog asking whether you want to create that note in the target journal. Clicking **Cancel** or closing the dialog creates no files. Existing notes open immediately without asking.
+
+If you upgraded a weekly journal from `gggg-[W]WW` to `GGGG-[W]WW` and an older filename around New Year could belong to two different weeks, Daily Notes NG asks which week that existing note belongs to before asking whether to create a new note. See [Weekly filename format](/obsidian-daily-notes-ng/features/periodic-notes/#weekly-filename-format) for details.
+
+## ISO week numbers
+
+Week numbers in the left `W` column are always ISO 8601 week numbers calculated from each row's Thursday, regardless of which day you choose for **Week start**.
+
+Because the calendar displays ISO week numbers, a weekly journal that uses a language-based weekly format such as `gggg-[W]ww` can have a different week number in its filename than the number shown in the calendar. New weekly journals in Daily Notes NG use the ISO format `GGGG-[W]WW` so the filename matches the calendar; see [Weekly filename format](/obsidian-daily-notes-ng/features/periodic-notes/#weekly-filename-format) if you are switching from an older format.
+
+## Settings
+
+All calendar options live under **Settings > Daily Notes NG > Calendar**:
+
+- **Open on startup** (default: off) — Automatically opens the calendar sidebar in the right sidebar when Obsidian starts.
+- **Week start** (default: Monday) — Chooses the first day of the week shown in the grid: Sunday, Monday, or Saturday.
+- **Show week numbers** (default: on) — Displays ISO week numbers along the left edge of the calendar grid.
+- **Dot indicators** (default: on) — Shows dots on days, week numbers, months, quarters, and years that already have a note.
+- **Confirm before creating** (default: on) — Asks for confirmation before creating a new note when you click an empty date or period in the calendar.
+
+See the [settings reference](/obsidian-daily-notes-ng/reference/settings/#calendar) and [commands reference](/obsidian-daily-notes-ng/reference/commands/) for related options.

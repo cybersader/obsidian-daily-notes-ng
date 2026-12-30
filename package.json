@@ -1,13 +1,13 @@
 {
   "name": "obsidian-daily-notes-ng",
-  "version": "0.1.18",
-  "description": "Next-generation daily notes plugin for Obsidian: periodic notes, calendar, templates, todo rollover, frontmatter dates, natural language dates.",
+  "version": "0.2.0",
+  "description": "Next-generation daily notes: daily, weekly, monthly, quarterly and yearly notes with named journals, a calendar sidebar, templates and natural language dates.",
   "main": "main.js",
   "scripts": {
     "dev": "bun run esbuild.config.mjs",
     "build": "bun x tsc -noEmit -skipLibCheck && bun run esbuild.config.mjs production",
-    "test": "jest --verbose",
-    "test:watch": "jest --watch",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
     "lint": "eslint src",
     "e2e": "wdio run wdio.conf.mts",
     "build:test": "bun run build && node copy-files.mjs",

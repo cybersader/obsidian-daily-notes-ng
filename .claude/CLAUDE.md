@@ -36,9 +36,9 @@ src/
 
 ## Key Patterns
 
-- **Bun** as package manager and script runner
+- **Bun** as package manager, script runner, and test runner
 - **esbuild** bundles to `dnng-test-vault/.obsidian/plugins/daily-notes-ng/` in dev mode
-- **Jest + ts-jest** for unit tests, jsdom environment
+- **Bun test runner** for unit tests (configured via `bunfig.toml` and `tests/preload.ts`)
 - **ESLint 9 flat config** with `eslint-plugin-obsidianmd` for community plugin compliance
 - **Identity system** adapted from TaskNotes (DeviceIdentityManager, UserRegistry, etc.)
 - **Templater bridge**: Detect via `app.plugins.getPlugin('templater-obsidian')`, delegate if available
@@ -48,7 +48,7 @@ src/
 ## Testing
 
 - Unit tests in `tests/` mirror `src/` structure
-- Obsidian API mocked in `tests/__mocks__/obsidian.ts`
+- Obsidian API and `localStorage` mocked in `tests/preload.ts` (loaded via `bunfig.toml`)
 - Calendar UI requires manual testing in test vault
 - Open `dnng-test-vault/` in Obsidian to test the plugin
 

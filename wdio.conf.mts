@@ -34,6 +34,8 @@ export const config: Options.Testrunner = {
   // Screenshot on failure
   afterTest: async function (_test: any, _context: any, { error }: any) {
     if (error) {
+      const { mkdirSync } = await import('fs');
+      mkdirSync('./test-results', { recursive: true });
       await browser.saveScreenshot(`./test-results/screenshot-${Date.now()}.png`);
     }
   },

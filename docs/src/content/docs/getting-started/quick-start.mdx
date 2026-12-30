@@ -1,30 +1,48 @@
 ---
 title: Quick start
-description: Get up and running with Daily Notes NG in 5 minutes
+description: Get started with Daily Notes NG in a few minutes
 ---
 
-## 1. Enable daily notes
+## 1. Check your default daily journal
 
-After installing the plugin, go to **Settings > Daily Notes NG**. Daily notes are enabled by default with these settings:
+After installing and enabling the plugin, open **Settings > Daily Notes NG > Journals**. A global **Daily** journal is enabled by default with these values:
 
-- **Folder**: `Journal/Daily`
-- **Format**: `YYYY-MM-DD`
-- **Template**: (none)
+- **Folder:** `Journal/Daily`
+- **Date format:** `YYYY-MM-DD`
+- **Template:** empty (no template)
 
-## 2. Open the calendar
+Weekly, monthly, quarterly, and yearly global journals are also created by default, but they start disabled until you turn them on.
 
-Click the calendar icon in the left ribbon, or use the command palette: **Daily Notes NG: Open calendar**.
+## 2. Open or create today's daily note
 
-## 3. Create today's note
+You can open today's note in either of two ways:
 
-Click today's date in the calendar, or use the command: **Daily Notes NG: Open today's daily note**.
+- Click the calendar icon in the left ribbon (**Daily Notes NG: Open today**).
+- Open the Command Palette (`Ctrl/Cmd + P`) and run **Daily Notes NG: Open today's daily note**.
+
+If you have only one enabled daily journal, the note opens immediately (and is created if it does not exist yet). If you have more than one enabled daily journal, a fuzzy picker asks which journal you want to open.
+
+## 3. Open the calendar sidebar (optional)
+
+Open the Command Palette (`Ctrl/Cmd + P`) and run **Daily Notes NG: Open calendar** to open the month-view [calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) in the right sidebar. You can click days, ISO week numbers, the month name, or enabled quarter and year targets to open or create notes, and use `Ctrl/Cmd+click` or middle-click to open a note in a new tab. If you want the calendar to appear automatically every time Obsidian starts, turn on **Open on startup** in **Settings > Daily Notes NG > Calendar**.
+
+The left-ribbon icon (**Daily Notes NG: Open today**) still opens today's daily note directly rather than opening the calendar sidebar.
 
 ## 4. Set up a template (optional)
 
-Create a template file (e.g., `Templates/Daily Note Template.md`) and set it in the plugin settings under **Daily > Template**.
+Create a markdown template file in your vault (for example, `Templates/Daily Note Template.md`). Then open **Settings > Daily Notes NG > Journals**, click your **Daily** journal card to expand it, and set **Template** to that file path.
+
+Templates support built-in variables (`{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}`) out of the box, or [Templater](/obsidian-daily-notes-ng/guides/templater-integration/) syntax when Templater is installed with **Trigger Templater on new file creation** turned on.
+
+## 5. Navigate between notes
+
+Use the Command Palette commands **Daily Notes NG: Open previous daily note** and **Daily Notes NG: Open next daily note** to move backward and forward within the current journal. Matching previous and next commands also exist for weekly, monthly, quarterly, and yearly journals.
 
 ## Next steps
 
-- [Configure periodic notes](/obsidian-daily-notes-ng/features/periodic-notes/) (weekly, monthly, etc.)
-- [Set up Templater integration](/obsidian-daily-notes-ng/guides/templater-integration/)
-- [Enable todo rollover](/obsidian-daily-notes-ng/features/todo-rollover/)
+- [Use the calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) to browse periodic notes in a month grid
+- [Configure named journals](/obsidian-daily-notes-ng/features/periodic-notes/) for weekly, monthly, personal, or team workflows
+- [Set up folder-note mode](/obsidian-daily-notes-ng/guides/folder-notes/) if you want attachments nested under each periodic note
+- [Set up Templater integration](/obsidian-daily-notes-ng/guides/templater-integration/) for dynamic templates
+- [Use natural language dates](/obsidian-daily-notes-ng/features/natural-language-dates/) to insert date links inline with `@`
+- [Set up multi-user identity](/obsidian-daily-notes-ng/features/identity/) if multiple people share your vault

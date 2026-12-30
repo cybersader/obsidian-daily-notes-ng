@@ -8,44 +8,46 @@ sidebar:
 ## Core concepts
 
 ### Journal (journal definition)
-A named destination for periodic notes. Each journal has a name, [periodicity](#periodicity), folder, date format, template, and [scope](#journal-scope). A vault can have many journals — "Personal", "Work standup", "HQ bulletin", etc. See [journals](/obsidian-daily-notes-ng/features/periodic-notes/).
+A named destination for periodic notes. Each journal has a name, [periodicity](#periodicity), folder, date format, template, and [scope](#journal-scope). A vault can have many journals, such as "Personal", "Work standup", and "HQ bulletin". See [journals](/obsidian-daily-notes-ng/features/periodic-notes/).
 
 ### Periodicity
 One of five time granularities: **daily**, **weekly**, **monthly**, **quarterly**, or **yearly**. Each [journal](#journal-journal-definition) has exactly one periodicity.
 
 ### Periodic note
-A note created for a specific date in a specific [journal](#journal-journal-definition). For example, `2026-03-24.md` in the "Personal" journal. The filename is derived from the journal's [Moment.js format string](https://momentjs.com/docs/#/displaying/format/).
+A note created for a specific date in a specific [journal](#journal-journal-definition), such as `2026-03-24.md` in the "Personal" journal. Its filename is formatted using the journal's [Moment.js format string](https://momentjs.com/docs/#/displaying/format/), which may include subfolders such as `YYYY/MM/YYYY-MM-DD`.
 
 ### Journal scope
-Determines who can see and use a journal. Three levels:
+Determines who can see and use a journal. There are three scopes:
 
-- **Global** — available to everyone in the vault (no identity system needed)
-- **Person** — only visible to the person registered on this device
-- **Group** — visible to all members of a group note
+- **Global** — Available to everyone in the vault (does not require the identity system).
+- **Person** — Visible only on devices registered to that person note.
+- **Group** — Visible to all members of a group note.
 
 See [scopes](/obsidian-daily-notes-ng/features/periodic-notes/#scopes).
 
 ### Journal picker
-A fuzzy search modal that appears when multiple [journals](#journal-journal-definition) share the same [periodicity](#periodicity). For example, if you have three daily journals, "Open today's daily note" shows a picker to choose which one.
+A fuzzy search modal that appears when multiple enabled [journals](#journal-journal-definition) share the same [periodicity](#periodicity). For example, if you have three enabled daily journals, running **Open today's daily note** or clicking a day in the [calendar sidebar](#calendar-sidebar) opens the picker so you can choose one.
+
+### Calendar sidebar
+The right-sidebar month grid opened with the **Open calendar** command or the **Open on startup** setting. It displays days, optional ISO 8601 week numbers, the month name, and (when enabled) quarter and year buttons, with dot indicators marking existing notes. See [Calendar](/obsidian-daily-notes-ng/features/calendar/).
 
 ## Identity system
 
 ### Device ID
-A UUID v4 generated once per Obsidian installation and stored in `localStorage` (never synced). Uniquely identifies *this device* so the plugin knows who is using the vault. See [multi-user identity](/obsidian-daily-notes-ng/features/identity/).
+A UUID v4 generated once per Obsidian installation and stored in `localStorage` (never synced). It identifies the current device so the plugin knows which person is using the vault. See [multi-user identity](/obsidian-daily-notes-ng/features/identity/).
 
 ### Person note
-A markdown note with `type: person` in its frontmatter. Represents a human user of the vault. Person notes can contain per-person [journal](#journal-journal-definition) overrides.
+A markdown note with `type: person` in its frontmatter that represents a vault user. The plugin reads `title` (falling back to the filename) as the person's display name for `{{person}}` interpolation and templates. Frontmatter `periodic` overrides and `timezone` are planned and not used by the plugin yet.
 
 ```yaml
 ---
 type: person
 title: Alice Smith
-timezone: America/New_York
 ---
 ```
 
 ### Group note
-A markdown note with `type: group` in its frontmatter. Contains a `members` list of wikilinks to [person notes](#person-note) or other group notes. Groups are resolved recursively with cycle detection (max depth 10).
+A markdown note with `type: group` in its frontmatter. It contains a `members` list of wikilinks to [person notes](#person-note) or other group notes. Groups are resolved recursively with cycle detection and a maximum depth of 10.
 
 ```yaml
 ---
@@ -58,65 +60,65 @@ members:
 ```
 
 ### Device-to-user mapping
-A record linking a [device ID](#device-id) to a [person note](#person-note) path. Stored in plugin settings (synced). Created when you "register" a device in identity settings.
+A record linking a [device ID](#device-id) to a [person note](#person-note) path. Mappings are stored in plugin settings (`data.json`, which syncs across devices) when you register a device in Identity settings.
 
 ### Journal resolver
-The component that filters the vault's [journal](#journal-journal-definition) list to show only those available to the current device/user. Global journals are always available. Person/group journals are filtered by ownership.
+The component (`JournalResolver`) that filters the vault's [journal](#journal-journal-definition) list to the journals available to the current device and user, and expands `{{person}}` in folder paths. Global journals are always available when enabled; person and group journals are filtered by ownership.
 
 ### Person interpolation
-The `{{person}}` placeholder in folder paths, resolved at runtime to the current user's display name. For example, `Journal/{{person}}/Daily` becomes `Journal/Alice Smith/Daily`.
+The `{{person}}` placeholder in journal folder paths, resolved at runtime to the current registered user's display name. For example, `Journal/{{person}}/Daily` becomes `Journal/Alice Smith/Daily`.
 
 ### Creator attribution
-Automatic insertion of a frontmatter field (default: `creator`) linking to the current user's [person note](#person-note) when a new periodic note is created.
+Automatic insertion of a frontmatter list property (default: `creator`) linking to the current user's [person note](#person-note) (such as `["[[Alice Smith]]"]`) when a new periodic note is created.
 
 ### Note UUID
-A stable UUID v4 stored in a note's frontmatter (default property: `dnngId`). Survives file renames and moves.
+A stable UUID v4 stored in a periodic note's frontmatter (default property: `dnngId`). It stays the same if the file is renamed or moved.
 
 ## Template system
 
 ### Template context
-The set of variables available for substitution in templates. Built-in: `{{title}}`, `{{date}}`, `{{time}}`, `{{person}}`.
+The variables substituted by the built-in template engine: `{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}`.
 
 ### Templater bridge
-The integration layer that detects [Templater](https://github.com/SilentVoid13/Templater) and delegates template processing when its "Trigger on new file creation" setting is enabled. Falls back to the built-in engine otherwise.
+The integration layer that checks whether [Templater](https://github.com/SilentVoid13/Templater) is installed with **Trigger Templater on new file creation** turned on, and delegates template processing to Templater when available. Otherwise it falls back to the built-in engine.
 
 ## Folder notes
 
 ### Folder note
-A note that represents a folder. Clicking the folder in the file explorer opens the note. Requires [Folder Notes plugin](https://github.com/LostPaul/obsidian-folder-notes).
+A note that represents a folder so clicking the folder in the file explorer opens the note. Requires the [Folder Notes plugin](https://github.com/LostPaul/obsidian-folder-notes).
 
 ### Folder-note mode
-A setting that changes how periodic notes are stored. When on, each note becomes a folder for attachment nesting:
+A setting that stores each periodic note inside a matching subfolder so attachments can live next to the note:
 
-- **Off**: `Journal/Daily/2026-03-24.md`
-- **On**: `Journal/Daily/2026-03-24/2026-03-24.md`
+- **Off:** `Journal/Daily/2026-03-24.md`
+- **On:** `Journal/Daily/2026-03-24/2026-03-24.md`
 
-See [folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/).
+See the [folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/).
 
-### Periodic index (.base MOC)
-A `.base` file auto-generated at the root of each journal folder. Acts as a dashboard. Uses `file.inFolder(this.file.folder)` for portability.
+### Periodic index (`.base` MOC)
+A `.base` file auto-generated inside each journal folder (one per journal folder, not per parent person folder). It acts as a dashboard using `file.inFolder(this.file.folder)` so it stays portable.
 
 ### Fallback path resolution
-Checks both flat and folder-note paths when looking for notes. Ensures notes created in one mode are found after toggling.
+Checking both the flat path and the folder-note path when opening an existing periodic note. This ensures notes created in one mode are still found after you toggle folder-note mode.
 
 ## Companion plugins
 
 ### Folder Notes plugin
-[LostPaul's Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) — click-to-open folder notes. Supports `.base` files since v1.8.17. Keep **Auto create OFF** with Daily Notes NG. See [guide](/obsidian-daily-notes-ng/guides/folder-notes/).
+[LostPaul's Folder Notes](https://github.com/LostPaul/obsidian-folder-notes) lets you click folders to open folder notes and supports `.base` files since v1.8.17. Keep **Auto create** turned off when using it with Daily Notes NG. See the [folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/).
 
 ### Templater
-[SilentVoid13's Templater](https://github.com/SilentVoid13/Templater) — advanced `<% %>` template syntax. Daily Notes NG delegates to it when "Trigger on new file creation" is on.
+[SilentVoid13's Templater](https://github.com/SilentVoid13/Templater) provides `<% %>` template commands. Daily Notes NG delegates to it automatically when **Trigger Templater on new file creation** is turned on.
 
 ### Dataview
-[Blacksmithgu's Dataview](https://github.com/blacksmithgu/obsidian-dataview) — query language for notes. Sees all periodic notes regardless of storage mode.
+[Blacksmithgu's Dataview](https://github.com/blacksmithgu/obsidian-dataview) queries vault notes and works with periodic notes in both flat mode and folder-note mode.
 
 ## Testing
 
 ### Test vault
-The `dnng-test-vault/` directory. Contains plugin build output and sample data for testing.
+The `dnng-test-vault/` directory in the repository, containing plugin build output and sample data for local testing.
 
 ### Test fixtures plugin
-Separate companion plugin (`daily-notes-ng-test-fixtures`) that generates and cleans up test data via commands. See [test fixtures](/obsidian-daily-notes-ng/development/test-fixtures/).
+A separate companion plugin (`daily-notes-ng-test-fixtures`) that generates and removes reproducible sample data via commands. See [test fixtures](/obsidian-daily-notes-ng/development/test-fixtures/).
 
 ### Obsidian CLI
-Official Obsidian CLI (v1.12+). Used for automated testing: reloading plugins, executing commands, inspecting state, taking screenshots. See [testing workflow](/obsidian-daily-notes-ng/development/testing/).
+The official Obsidian CLI (v1.12+) used for local integration testing: reloading plugins, executing commands, inspecting state, and taking screenshots. See the [testing workflow](/obsidian-daily-notes-ng/development/testing/).

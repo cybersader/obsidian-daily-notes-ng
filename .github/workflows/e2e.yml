@@ -29,7 +29,9 @@ jobs:
         run: bun run build
 
       - name: Run E2E tests
-        run: bun run e2e
+        # Start the virtual display here. When WebdriverIO starts its own, its worker
+        # process crashes on the runner with "write EINVAL" before Obsidian opens.
+        run: xvfb-run -a -s "-screen 0 1280x900x24" bun run e2e
         env:
           OBSIDIAN_VERSIONS: "latest"
 

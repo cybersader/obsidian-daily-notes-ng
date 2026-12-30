@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.2.0] - 2026-12-30
+
+### Added
+- Calendar sidebar view opened with the **Open calendar** command or **Open on startup** setting
+- Clickable days, ISO week numbers, month, quarter (when a quarterly journal is enabled), and year (when a yearly journal is enabled) in the calendar sidebar, with dot indicators for existing notes
+- Larger calendar buttons on phones and tablets, so they are easy to tap
+- `Ctrl/Cmd+click` and middle-click support in the calendar sidebar to open notes in a new tab
+- Confirmation dialog before creating new notes from the calendar sidebar (**Confirm before creating** setting, on by default)
+- **Week start** dropdown (Sunday, Monday, or Saturday) in Calendar settings, alongside working **Open on startup**, **Show week numbers**, and **Dot indicators** toggles
+- Automatic midnight rollover and live vault/settings refresh in the calendar sidebar
+- Support for subfolder date formats such as `YYYY/MM/YYYY-MM-DD` in periodic notes, folder-note mode, navigation, and templates (`{{title}}` uses only the last path segment)
+- Startup notice and **Use corrected format** button in journal settings to switch older `gggg-[W]WW` weekly journals to `GGGG-[W]WW` without renaming or modifying existing files, while keeping older New Year weekly notes findable and prompting once when an older filename could mean two weeks
+
+### Changed
+- The plugin description, README and docs now list only features that work. To-do rollover, automatic created and modified dates, and Periodic Notes import are marked as planned
+- New weekly journals now default to `GGGG-[W]WW` (ISO week-year and ISO week number) instead of `gggg-[W]WW`
+
+### Fixed
+- Natural language date suggestions no longer trigger inside email addresses and no longer offer completions that would replace surrounding non-date text
+- Typing `@last month`, `@next quarter`, `@next year` and similar phrases near the end of a month now gives the last day of the right month when that month is shorter. For example, `@last month` on March 31 gives February 28 instead of March 3
+- Typing `@in 10 days` and similar phrases close to midnight no longer gives a date one day off when the clocks change in between
+- Opening the same periodic note twice at the same time no longer races or attempts to create duplicate files or folders
+- Built-in template variables now ignore JavaScript prototype property names such as `{{constructor}}` instead of substituting function code
+- Older `gggg-[W]WW` weekly filenames are now parsed with the right week-year instead of resolving to the current year, and remembered weekly disambiguation choices are preserved after Obsidian Sync reloads settings
+- Words typed right after creating a note are no longer lost when Templater runs on new files. Templater now fills in the template before the note opens. Templates are also filled in when Templater's **Only trigger for files matching a template rule** is on
+- The cursor now jumps to `<% tp.file.cursor() %>` in new periodic notes when Templater's **Automatic jump to cursor** is on
+
 ## [0.1.18] - 2026-03-28
 
 ### Fixed

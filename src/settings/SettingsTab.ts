@@ -1,7 +1,8 @@
-import { App, PluginSettingTab, Setting, AbstractInputSuggest, TFile, ToggleComponent, Platform, Modal, getIcon } from 'obsidian';
+import { App, PluginSettingTab, Setting, AbstractInputSuggest, TFile, TextComponent, ToggleComponent, Platform, Modal, getIcon } from 'obsidian';
 import type DailyNotesNGPlugin from '../main';
 import { ALL_PERIODICITIES, PERIODICITY_LABELS } from '../periodic/periodicity';
 import type { Periodicity } from '../periodic/periodicity';
+import { acceptWeeklyFormatUpgrade, needsWeeklyFormatOffer } from '../periodic/legacyWeekly';
 import type { JournalDefinition, JournalScope } from './types';
 
 /**
@@ -196,7 +197,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
   private renderJournalCard(containerEl: HTMLElement, journal: JournalDefinition): void {
     const card = containerEl.createDiv('dnng-journal-card');
-    let collapsed = true;
+    let collapsed = !needsWeeklyFormatOffer(journal);
 
     // ── Header (always visible) ──────────────────
     const header = card.createDiv('dnng-journal-card-header');
@@ -237,6 +238,9 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     });
     updateCollapse();
 
+    // Weekly format offer goes first so it is visible without scrolling
+    const weeklyOfferEl = content.createDiv('dnng-weekly-format-offer');
+
     // Name
     new Setting(content)
       .setName('Name')
@@ -254,7 +258,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
       .setDesc('Lucide icon name (e.g., book, notebook, pen-line). Browse at lucide.dev')
       .addText((text) => {
         text
-          .setPlaceholder('calendar')
+          .setPlaceholder('Default: calendar')
           .setValue(journal.icon ?? '')
           .onChange(async (value) => {
             journal.icon = value || undefined;
@@ -269,6 +273,32 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     const initialIcon = getIcon(journal.icon || 'calendar');
     if (initialIcon) iconPreview.appendChild(initialIcon);
 
+    let formatInput: TextComponent | null = null;
+    const refreshWeeklyOffer = () => {
+      weeklyOfferEl.empty();
+      if (!needsWeeklyFormatOffer(journal)) return;
+      new Setting(weeklyOfferEl)
+        .setName('Update weekly filename format')
+        .setDesc(createFragment((frag) => {
+          frag.appendText('The older format ');
+          frag.createEl('code').appendText('gggg-[W]WW');
+          frag.appendText(' can put a weekly note in the wrong year in late December or early January. Switching to ');
+          frag.createEl('code').appendText('GGGG-[W]WW');
+          frag.appendText(' fixes new notes while keeping older notes findable. No existing files will be renamed or moved.');
+        }))
+        .addButton((btn) =>
+          btn.setButtonText('Use corrected format').setCta().onClick(async () => {
+            if (!acceptWeeklyFormatUpgrade(journal)) return;
+            formatInput?.setValue(journal.format);
+            await this.plugin.saveSettings();
+            this.updateFileTreePreview(previewEl, journal);
+            refreshWeeklyOffer();
+          })
+        );
+    };
+
+    refreshWeeklyOffer();
+
     // Periodicity
     new Setting(content)
       .setName('Periodicity')
@@ -280,6 +310,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
         dd.setValue(journal.periodicity).onChange(async (value) => {
           journal.periodicity = value as Periodicity;
           await this.plugin.saveSettings();
+          refreshWeeklyOffer();
         });
       });
 
@@ -299,14 +330,24 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     // Format
     new Setting(content)
       .setName('Date format')
-      .setDesc('Format for filenames. Examples: YYYY-MM-DD (daily), gggg-[W]WW (weekly), YYYY-MM (monthly).')
-      .addText((text) =>
+      .setDesc(createFragment((frag) => {
+        frag.appendText('Format for filenames. Examples: ');
+        frag.createEl('code').appendText('YYYY-MM-DD');
+        frag.appendText(' (daily), ');
+        frag.createEl('code').appendText('GGGG-[W]WW');
+        frag.appendText(' (weekly), ');
+        frag.createEl('code').appendText('YYYY-MM');
+        frag.appendText(' (monthly).');
+      }))
+      .addText((text) => {
+        formatInput = text;
         text.setValue(journal.format).onChange(async (value) => {
           journal.format = value;
           await this.plugin.saveSettings();
           this.updateFileTreePreview(previewEl, journal);
-        })
-      );
+          refreshWeeklyOffer();
+        });
+      });
 
     // Template (with autocomplete)
     new Setting(content)
@@ -475,14 +516,17 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     const yesterdayName = yesterday.format(journal.format);
     const folderName = folder.split('/').pop() ?? 'Index';
 
+    // With subfolders in the format, a folder note is named after the last part only
+    const leaf = (name: string) => name.split('/').pop() ?? name;
+
     let tree = `${folder}/\n`;
     if (baseMoc) tree += `\u251C\u2500\u2500 ${folderName}.base\n`;
 
     if (folderNoteMode) {
       tree += `\u251C\u2500\u2500 ${todayName}/\n`;
-      tree += `\u2502   \u2514\u2500\u2500 ${todayName}.md\n`;
+      tree += `\u2502   \u2514\u2500\u2500 ${leaf(todayName)}.md\n`;
       tree += `\u2514\u2500\u2500 ${yesterdayName}/\n`;
-      tree += `    \u2514\u2500\u2500 ${yesterdayName}.md\n`;
+      tree += `    \u2514\u2500\u2500 ${leaf(yesterdayName)}.md\n`;
     } else {
       tree += `\u251C\u2500\u2500 ${todayName}.md\n`;
       tree += `\u2514\u2500\u2500 ${yesterdayName}.md\n`;
@@ -495,7 +539,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     if (folderNoteMode) parts.push('folder-note mode');
     if (baseMoc) parts.push('auto base MOC');
     if (journal.templatePath) parts.push(`template: ${journal.templatePath}`);
-    info.setText(parts.length > 0 ? parts.join(' \u00B7 ') : 'flat mode');
+    info.setText(parts.length > 0 ? parts.join(', ') : 'flat mode');
   }
 
   private renderFolderNotesSection(containerEl: HTMLElement): void {
@@ -543,6 +587,19 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName('Week start')
+      .setDesc('First day of the week in the calendar')
+      .addDropdown((dd) => {
+        dd.addOption('0', 'Sunday');
+        dd.addOption('1', 'Monday');
+        dd.addOption('6', 'Saturday');
+        dd.setValue(String(this.plugin.settings.calendar.weekStart)).onChange(async (value) => {
+          this.plugin.settings.calendar.weekStart = Number(value) as 0 | 1 | 6;
+          await this.plugin.saveSettings();
+        });
+      });
+
+    new Setting(containerEl)
       .setName('Show week numbers')
       .setDesc('Display ISO week numbers along the left edge of the calendar')
       .addToggle((toggle) =>
@@ -554,10 +611,20 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Dot indicators')
-      .setDesc('Show dots for days with existing notes')
+      .setDesc('Show dots when a note exists')
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.calendar.dotIndicators).onChange(async (value) => {
           this.plugin.settings.calendar.dotIndicators = value;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName('Confirm before creating')
+      .setDesc('Ask before creating a new note from the calendar')
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.calendar.confirmBeforeCreate).onChange(async (value) => {
+          this.plugin.settings.calendar.confirmBeforeCreate = value;
           await this.plugin.saveSettings();
         })
       );
@@ -899,27 +966,38 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
           modal.titleEl.setText('Mobile quick access');
           const { contentEl } = modal;
 
-          contentEl.createEl('h3', { text: 'Ribbon menu (hamburger)' });
+          new Setting(contentEl).setName('Ribbon menu (hamburger)').setHeading();
           contentEl.createEl('p', {
             text: 'The calendar icon is already in your ribbon menu. Tap the \u2261 menu at the bottom right to find it.',
           });
 
-          contentEl.createEl('h3', { text: 'Keyboard toolbar' });
+          new Setting(contentEl).setName('Keyboard toolbar').setHeading();
           contentEl.createEl('p', {
             text: 'To add commands to the keyboard toolbar above your keyboard:',
           });
           const steps = contentEl.createEl('ol');
-          steps.createEl('li', { text: 'Go to Settings \u2192 Toolbar' });
+          const toolbarStep = steps.createEl('li');
+          toolbarStep.appendText('Go to ');
+          toolbarStep.createEl('strong', { text: 'Settings' });
+          toolbarStep.appendText(' \u2192 ');
+          toolbarStep.createEl('strong', { text: 'Toolbar' });
           steps.createEl('li', { text: 'Tap the + button' });
-          steps.createEl('li', { text: 'Search for "Daily Notes"' });
-          steps.createEl('li', { text: 'Add "Open today\'s daily note" or other commands' });
+          steps.createEl('li', { text: 'Search for "daily notes"' });
+          const addStep = steps.createEl('li');
+          addStep.appendText('Add ');
+          addStep.createEl('strong', { text: 'Open today\'s daily note' });
+          addStep.appendText(' or other commands');
 
-          contentEl.createEl('h3', { text: 'Reorder ribbon icons' });
-          contentEl.createEl('p', {
-            text: 'Settings \u2192 Appearance \u2192 Ribbon menu \u2014 drag to reorder.',
-          });
+          new Setting(contentEl).setName('Reorder ribbon icons').setHeading();
+          const reorderEl = contentEl.createEl('p');
+          reorderEl.createEl('strong', { text: 'Settings' });
+          reorderEl.appendText(' \u2192 ');
+          reorderEl.createEl('strong', { text: 'Appearance' });
+          reorderEl.appendText(' \u2192 ');
+          reorderEl.createEl('strong', { text: 'Ribbon menu' });
+          reorderEl.appendText(' \u2014 drag to reorder.');
 
-          contentEl.createEl('h3', { text: 'Advanced: Commander plugin' });
+          new Setting(contentEl).setName('Advanced: Commander plugin').setHeading();
           contentEl.createEl('p', {
             text: 'Install the Commander community plugin for full toolbar customization, custom menus, and swipe gestures.',
           });

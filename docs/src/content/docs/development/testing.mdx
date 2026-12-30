@@ -1,11 +1,11 @@
 ---
 title: Testing workflow
-description: Unit testing, CLI testing, E2E testing, and agentic development workflows
+description: Unit testing, CLI testing, E2E testing, and automated development workflows
 sidebar:
   order: 3
 ---
 
-Daily Notes NG uses a multi-layered testing strategy combining unit tests, Obsidian CLI automation, and E2E tests via [wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service).
+Daily Notes NG uses three testing layers: Bun unit tests, Obsidian CLI integration checks, and E2E tests through [wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service).
 
 ## Testing layers
 
@@ -13,7 +13,7 @@ Daily Notes NG uses a multi-layered testing strategy combining unit tests, Obsid
 graph TD
     E2E["Layer 3: E2E — wdio-obsidian-service<br/>Full UI automation with sandboxed Obsidian<br/><i>test/e2e/**/*.spec.ts</i>"]
     CLI["Layer 2: CLI Integration<br/>Obsidian CLI commands against live vault<br/><i>Build → reload → execute → inspect → screenshot</i>"]
-    Unit["Layer 1: Unit Tests — Bun<br/>Pure logic tests with mocked Obsidian API<br/><i>tests/**/*.test.ts</i>"]
+    Unit["Layer 1: Unit Tests — Bun<br/>Logic and fake-vault tests with mocked Obsidian API<br/><i>tests/**/*.test.ts</i>"]
 
     E2E --> CLI --> Unit
 
@@ -31,23 +31,31 @@ bun test           # Run all tests
 bun test --watch   # Watch mode
 ```
 
-Tests live in `tests/` mirroring the `src/` structure. The Obsidian API is mocked via `tests/preload.ts` (Bun plugin that provides a mock `obsidian` module).
+Tests live in `tests/` mirroring `src/`. The Obsidian API is mocked via `tests/preload.ts`, `tests/helpers/fakeVault.ts` provides an in-memory vault for testing note creation and navigation, and `tests/helpers/obsidianDom.ts` provides DOM helpers for testing the calendar view.
 
-### What to unit test
-- [JournalResolver](/obsidian-daily-notes-ng/development/architecture/#journal-resolution-flow) scope filtering and journal availability
-- [DevicePreferences](/obsidian-daily-notes-ng/concepts/glossary/#device-id) localStorage read/write
-- Frontmatter parsing utilities
-- Todo parser (checkbox extraction)
-- Date utilities and template variable resolution
+### What is covered by unit tests
 
-### What NOT to unit test
-- Obsidian UI components (no DOM in unit tests)
-- Plugin lifecycle (onload/onunload)
-- File creation (requires real vault)
+- `CalendarView`, `CalendarWidget`, `calendarUtils`, and DST-safe calendar grid calculations (`tests/calendar/*`)
+- [JournalResolver](/obsidian-daily-notes-ng/development/architecture/#journal-resolution-flow) scope filtering and `{{person}}` folder interpolation
+- `PeriodicNoteManager` note creation, concurrency safety, subfolder date formats, folder-note mode, `.base` MOC generation, templates, and legacy weekly format migration and disambiguation
+- `NavigationCommands` command registration and journal picker flow
+- `DateParser` and `DateSuggest` natural language date parsing and trigger rules
+- External settings sync reloads (`tests/externalSettings.test.ts`)
+- `DevicePreferences` `localStorage` read/write helpers
+- Frontmatter utility functions (`src/frontmatter/frontmatterUtils.ts`)
+- Date utilities, DST handling, and template variable resolution
+
+(Todo rollover and automatic frontmatter date tracking are planned and not built yet, so they do not have implementation tests yet.)
+
+### What stays in CLI or E2E tests
+
+- Real Obsidian UI components and DOM interactions
+- Full plugin lifecycle (`onload`/`onunload`) inside Obsidian
+- Interactions with companion plugins such as Folder Notes and Templater
 
 ## Layer 2: Obsidian CLI integration
 
-The [Obsidian CLI](https://help.obsidian.md/cli) (v1.12+) enables testing against a running Obsidian instance from the terminal. This is the primary testing workflow for development.
+The [Obsidian CLI](https://help.obsidian.md/cli) (v1.12+) lets you run commands against a live Obsidian instance from the terminal.
 
 ### Setup
 
@@ -60,11 +68,9 @@ $OBS vault=dnng-test-vault eval "code=1+1"
 # => 2
 ```
 
-> **WSL2 note**: Use `Obsidian.com` (not `.exe`). The `.com` file is a terminal redirector that provides proper stdin/stdout. Requires Catalyst license.
+> **WSL2 note:** Use `Obsidian.com` rather than `.exe` so stdin and stdout are attached properly.
 
 ### Build-reload-test cycle
-
-The core development loop:
 
 ```bash
 # 1. Build and deploy
@@ -120,21 +126,21 @@ $OBS vault=dnng-test-vault eval \
   "code=JSON.stringify(app.plugins.plugins['daily-notes-ng'].settings.identity.deviceUserMappings, null, 2)"
 ```
 
-## Layer 3: E2E tests (wdio-obsidian-service)
+## Layer 3: E2E tests (`wdio-obsidian-service`)
 
-[wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service) is a WebDriverIO service purpose-built for Obsidian plugin testing. It automatically downloads Obsidian, runs tests in a sandboxed environment, and supports multi-version testing.
+[wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service) is a WebDriverIO service built for Obsidian plugin testing. It downloads Obsidian automatically, runs tests in a sandboxed vault, and supports testing across multiple Obsidian versions.
 
-### Why wdio over Playwright?
+### Why WebdriverIO over Playwright?
 
 | Feature | wdio-obsidian-service | Playwright CDP |
 |---------|----------------------|----------------|
-| Setup | `bun add` + config file | Custom 229-line launcher |
+| Setup | `bun add` and config file | Custom launcher script |
 | Obsidian download | Automatic | Manual binary detection |
-| Multi-version testing | Built-in (`OBSIDIAN_VERSIONS` env) | Not supported |
+| Multi-version testing | Built-in (`OBSIDIAN_VERSIONS` env) | Not supported out of the box |
 | Vault isolation | Sandboxed per run | Manual |
 | Trust dialog | Automatic | Custom click logic |
-| Command execution | `browser.executeObsidianCommand()` | eval hacks |
-| CI/CD | Templates included | DIY |
+| Command execution | `browser.executeObsidianCommand()` | Custom eval calls |
+| CI/CD | Workflow templates included | Manual setup |
 
 ### Running E2E tests
 
@@ -148,7 +154,7 @@ OBSIDIAN_VERSIONS="1.5.0,1.6.0,latest" bun run e2e
 
 ### Writing E2E tests
 
-Tests live in `test/e2e/` and use Mocha + WebDriverIO syntax:
+Tests live in `test/e2e/` and use Mocha with WebDriverIO syntax:
 
 ```typescript
 describe('Daily Notes NG', () => {
@@ -173,20 +179,19 @@ describe('Daily Notes NG', () => {
 
 ### When to use E2E vs CLI
 
-| Scenario | Use |
-|----------|-----|
-| Verify a command works | CLI (`eval + executeCommandById`) |
-| Check file was created correctly | CLI (`read`) |
+| Scenario | Recommended tool |
+|----------|------------------|
+| Verify a command runs | CLI (`eval` with `executeCommandById`) |
+| Check a created file's content | CLI (`read`) |
 | Inspect settings at runtime | CLI (`eval`) |
-| Test modal interactions | E2E (wdio) |
-| Test drag-and-drop in calendar | E2E (wdio) |
+| Test modal and settings UI interactions | E2E (wdio) |
 | Screenshot for documentation | CLI (`dev:screenshot`) |
 | Automated regression suite in CI | E2E (wdio) |
 | Multi-version compatibility | E2E (wdio) |
 
 ## Test fixtures plugin
 
-The [test fixtures plugin](/obsidian-daily-notes-ng/development/test-fixtures/) generates reproducible sample data for testing. Use it to quickly set up and tear down test scenarios:
+The [test fixtures plugin](/obsidian-daily-notes-ng/development/test-fixtures/) generates reproducible sample data for testing:
 
 ```bash
 # Generate all test data
@@ -198,32 +203,30 @@ $OBS vault=dnng-test-vault eval \
   "code=app.commands.executeCommandById('daily-notes-ng-test-fixtures:remove-all')"
 ```
 
-## Agentic development workflow
-
-When working with AI coding assistants (Claude Code, etc.), the recommended workflow is:
+## Automated build-reload-test loop
 
 ```
-1. Agent writes/modifies source code
-2. Agent runs:  bun run build && node copy-files.mjs
-3. Agent runs:  $OBS plugin:reload id=daily-notes-ng
-4. Agent runs:  $OBS eval "code=..." to test the change
-5. Agent runs:  $OBS dev:errors to check for issues
-6. Agent reads result and iterates
+1. Edit source code
+2. Run: bun run build && node copy-files.mjs
+3. Run: $OBS plugin:reload id=daily-notes-ng
+4. Run: $OBS eval "code=..." to verify the change
+5. Run: $OBS dev:errors to check for console errors
+6. Inspect the result and iterate
 ```
 
-This enables a fully autonomous **build-reload-test** loop without human interaction for most changes.
+Practical tips for CLI runs:
 
-### Agent-specific tips
-
-- Use `eval` for most testing — it's the most reliable CLI command
-- Use `dev:errors` after every reload to catch silent failures
-- Use `files folder=<path>` to verify directory structures
-- Avoid `plugin:reload` in rapid succession — add `sleep 1` between reload and test
-- If CLI hangs, Obsidian may be showing a modal — use `dev:screenshot` to diagnose
+- Use `eval` for most runtime checks.
+- Run `dev:errors` after every reload to catch silent failures.
+- Use `files folder=<path>` to verify generated directory layouts.
+- Pause briefly (`sleep 1`) between consecutive `plugin:reload` calls.
+- If a CLI call hangs, Obsidian may have an open modal; run `dev:screenshot` to see what is on screen.
 
 ## Continuous integration
 
-GitHub Actions runs on every push to `main`:
-- **Plugin release** (`.github/workflows/release.yml`): Auto-detects version change, builds, tags, releases
-- **Docs deploy** (`.github/workflows/deploy-docs.yml`): Builds Starlight, deploys to GitHub Pages
-- **E2E tests** (`.github/workflows/e2e.yml`): Runs wdio-obsidian-service against latest Obsidian
+GitHub Actions workflows in `.github/workflows/`:
+
+- **CI checks** (`.github/workflows/ci.yml`): Runs `bun run lint`, `bun run test`, and `bun run build` on pull requests targeting `main`.
+- **E2E tests** (`.github/workflows/e2e.yml`): Runs `wdio-obsidian-service` against the latest Obsidian build on pull requests and on pushes to `main` touching `src/**`, `test/e2e/**`, or `wdio.conf.mts`.
+- **Plugin release** (`.github/workflows/release.yml`): Detects version changes on `main`, builds the plugin, tags the release, and publishes GitHub release assets.
+- **Docs deploy** (`.github/workflows/deploy-docs.yml`): Builds the Starlight documentation site and deploys it to GitHub Pages.

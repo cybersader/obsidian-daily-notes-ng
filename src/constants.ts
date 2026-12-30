@@ -59,7 +59,7 @@ function generateId(): string {
  */
 export const DEFAULT_JOURNALS: JournalDefinition[] = [
   { id: generateId(), name: 'Daily', periodicity: 'daily', folder: 'Journal/Daily', format: 'YYYY-MM-DD', templatePath: '', scope: 'global', enabled: true },
-  { id: generateId(), name: 'Weekly', periodicity: 'weekly', folder: 'Journal/Weekly', format: 'gggg-[W]WW', templatePath: '', scope: 'global', enabled: false },
+  { id: generateId(), name: 'Weekly', periodicity: 'weekly', folder: 'Journal/Weekly', format: 'GGGG-[W]WW', templatePath: '', scope: 'global', enabled: false },
   { id: generateId(), name: 'Monthly', periodicity: 'monthly', folder: 'Journal/Monthly', format: 'YYYY-MM', templatePath: '', scope: 'global', enabled: false },
   { id: generateId(), name: 'Quarterly', periodicity: 'quarterly', folder: 'Journal/Quarterly', format: 'YYYY-[Q]Q', templatePath: '', scope: 'global', enabled: false },
   { id: generateId(), name: 'Yearly', periodicity: 'yearly', folder: 'Journal/Yearly', format: 'YYYY', templatePath: '', scope: 'global', enabled: false },
@@ -72,6 +72,7 @@ export const DEFAULT_SETTINGS: DailyNotesNGSettings = {
     showWeekNumbers: true,
     weekStart: 1,
     dotIndicators: true,
+    confirmBeforeCreate: true,
   },
   templates: {
     useTemplater: true,
@@ -126,6 +127,7 @@ export const DEFAULT_SETTINGS: DailyNotesNGSettings = {
     consoleOutput: true,
     categories: {},
   },
+  weeklyFormatNoticeDismissed: false,
 };
 
 /**

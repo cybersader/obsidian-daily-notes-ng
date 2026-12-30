@@ -1,6 +1,8 @@
 import { App, TFile, normalizePath } from 'obsidian';
 import type { DailyNotesNGSettings, JournalDefinition } from '../settings/types';
 import type { Periodicity } from '../periodic/periodicity';
+import { parseNotePath } from '../periodic/dateUtils';
+import { legacyWeeklyLocale } from '../periodic/legacyWeekly';
 import type { UserRegistry } from './UserRegistry';
 import type { PersonNoteService } from './PersonNoteService';
 import type { GroupRegistry } from './GroupRegistry';
@@ -107,7 +109,7 @@ export class JournalResolver {
         const file = this.app.vault.getAbstractFileByPath(currentUserPath);
         if (file instanceof TFile) {
           const prefs = this.personNoteService.getPreferences(file);
-          folder = folder.replace(/\{\{person\}\}/g, prefs.displayName);
+          folder = folder.replace(/\{\{person\}\}/g, () => prefs.displayName);
         } else {
           this.debug.warn('JournalResolver', `Person note file not found: ${currentUserPath}`);
         }
@@ -153,7 +155,7 @@ export class JournalResolver {
   identifyJournal(filePath: string): JournalDefinition | null {
     for (const journal of this.getAvailableJournals()) {
       const folder = this.resolveFolder(journal);
-      if (filePath.startsWith(folder + '/')) {
+      if (parseNotePath(filePath, folder, journal.format, legacyWeeklyLocale(journal)) !== null) {
         this.debug.log('JournalResolver', 'identifyJournal match', {
           filePath,
           journal: journal.name,

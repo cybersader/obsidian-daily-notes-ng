@@ -1,142 +1,200 @@
 ---
 title: Settings reference
-description: Complete settings reference for all Daily Notes NG options
+description: Complete settings reference for Daily Notes NG, including which options work today and which are planned
 sidebar:
   order: 1
 ---
 
-All settings are accessed via **Settings > Daily Notes NG**.
+Open settings under **Settings > Daily Notes NG**. Each section below notes whether its options work today, whether a control exists in the Settings UI, and what happens if you toggle a planned option.
 
 ## Journals
 
-The core of the plugin. Each [journal](/obsidian-daily-notes-ng/features/periodic-notes/) is a named destination for periodic notes.
-
-**Add journal** button creates a new journal with defaults. Each journal card shows:
+**Status: Works today.** Each [journal](/obsidian-daily-notes-ng/features/periodic-notes/) is a named destination for periodic notes. Click **Add journal** to create a new journal with default values, or click an existing journal card to expand its settings.
 
 | Field | Description |
 |-------|-------------|
-| Name | Human-readable label (e.g., "Personal", "Work standup") |
-| Periodicity | daily, weekly, monthly, quarterly, or yearly |
-| Folder | Where notes are created. Supports `{{person}}` [interpolation](/obsidian-daily-notes-ng/features/identity/#per-person-folders-with-person). Autocomplete available. |
-| Date format | [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames |
-| Template | Path to template file. Autocomplete available. |
-| Scope | **Global** (everyone), **Person** (one user), or **Group** (team members) |
-| Owner | Person or group note path (for non-global scopes). Autocomplete available. |
-| Enabled | Toggle on/off |
-| Remove | Delete this journal definition |
+| Name | Display label shown in settings and the journal picker (for example, `Personal`, `Work standup`) |
+| Icon | Lucide icon name (default preview: `calendar`). Previews in Settings; not yet shown in the journal picker. |
+| Periodicity | `daily`, `weekly`, `monthly`, `quarterly`, or `yearly` |
+| Folder | Destination folder for notes. Supports folder autocomplete and [`{{person}}`](/obsidian-daily-notes-ng/features/identity/#per-person-folders-with-person) interpolation. |
+| Date format | [Moment.js format](https://momentjs.com/docs/#/displaying/format/) for filenames. May include subfolders such as `YYYY/MM/YYYY-MM-DD`; in built-in templates, `{{title}}` is only the last part of the path. |
+| Template | Path to a markdown template file (with file autocomplete) |
+| Scope | **Global (everyone)**, **Person (one user)**, or **Group (team members)** |
+| Owner | Person or group note path (shown for `person` and `group` scopes, with file autocomplete) |
+| Enabled | Toggle in the journal card header |
+| File preview | Live preview of the folder layout and `.base` file produced by the current settings |
+| Remove journal | Deletes this journal definition |
+
+### Per-journal overrides
+
+Each journal card has a collapsible **Overrides** section. Boolean overrides default to **Use global**, and text overrides fall back to the global value when left blank.
+
+| Override | Status | Notes |
+|----------|--------|-------|
+| Folder-note mode | Works today | Overrides global **Folder-note mode** for this journal. |
+| Auto base MOC | Works today | Overrides global **Auto-generate periodic index** for this journal. |
+| Use Templater | Works today | Overrides global `templates.useTemplater` (`true` by default) for this journal. |
+| Track dates | Planned, not built yet | Saved in settings, but frontmatter date tracking does not write dates yet. |
+| Date created key | Planned, not built yet | Saved in settings, but frontmatter date tracking does not write dates yet. |
+| Date modified key | Planned, not built yet | Saved in settings, but frontmatter date tracking does not write dates yet. |
+| Auto-set creator | Works today (partial) | Can turn creator attribution off for a journal when global **Auto-set creator on new notes** is on. Turning this on while global **Auto-set creator on new notes** is off does not write a creator yet. |
+| Creator field name | Works today | Overrides the frontmatter property name used for creator links. |
+| Auto-generate UUID | Works today | Overrides global **Auto-generate UUIDs** for this journal. |
+| UUID property | Works today | Overrides global **UUID property name** for this journal. |
 
 ### Default date formats
 
 | Periodicity | Format | Example |
 |-------------|--------|---------|
 | Daily | `YYYY-MM-DD` | `2026-03-25` |
-| Weekly | `gggg-[W]WW` | `2026-W13` |
+| Weekly | `GGGG-[W]WW` | `2026-W13` |
 | Monthly | `YYYY-MM` | `2026-03` |
 | Quarterly | `YYYY-[Q]Q` | `2026-Q1` |
 | Yearly | `YYYY` | `2026` |
 
+If an existing weekly journal still uses the older `gggg-[W]WW` format, its card opens expanded with an **Update weekly filename format** section and a **Use corrected format** button at the top. See [Weekly filename format](/obsidian-daily-notes-ng/features/periodic-notes/#weekly-filename-format) for how switching works.
+
 ## Folder notes
 
-See [folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/) for setup.
+**Status: Works today** (with one JSON-only setting). See the [folder notes guide](/obsidian-daily-notes-ng/guides/folder-notes/) for setup.
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Folder-note mode | `false` | Store notes as `YYYY-MM-DD/YYYY-MM-DD.md` instead of flat. Enables attachment nesting. |
-| Auto-generate periodic index | `true` | Create a `.base` MOC dashboard in each journal folder |
-| Base MOC template | (built-in) | Advanced: custom YAML for auto-generated `.base` files |
+| Setting | Default | In Settings UI? | Status and description |
+|---------|---------|-----------------|------------------------|
+| Folder-note mode | `false` | Yes | Works today. Stores notes as `YYYY-MM-DD/YYYY-MM-DD.md` instead of flat files so attachments can live in the note's folder. |
+| Auto-generate periodic index | `true` | Yes | Works today. Creates one `<folderName>.base` dashboard file inside each journal folder. Does not create person-level parent `.base` files. |
+| Base MOC template (`folderNotes.baseMocTemplate`) | Built-in template | No | Works if edited in `data.json`, but has no control in Settings UI yet. |
 
 ## Calendar
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Open on startup | `false` | Auto-open calendar sidebar |
-| Show week numbers | `true` | Display ISO week numbers |
-| Week start | `Monday` | First day of week |
-| Dot indicators | `true` | Show dots for days with notes |
+**Status: Works today.** See [Calendar](/obsidian-daily-notes-ng/features/calendar/) for clicking targets, opening in a new tab, and ISO week number behavior.
+
+| Setting | Default | In Settings UI? | Status and description |
+|---------|---------|-----------------|------------------------|
+| Open on startup | `false` | Yes | Works today. Automatically opens the calendar sidebar in the right sidebar when Obsidian starts. |
+| Week start | `Monday` (`1`) | Yes | Works today. Sets the first day of the week in the calendar grid: **Sunday**, **Monday**, or **Saturday**. |
+| Show week numbers | `true` | Yes | Works today. Displays ISO 8601 week numbers in a left `W` column. Because these are ISO week numbers, a journal using a language-based weekly format such as `gggg-[W]ww` can show a different week number in its filename. |
+| Dot indicators | `true` | Yes | Works today. Shows a dot beneath any day, week number, month, quarter, or year that already has an existing note in at least one enabled journal. |
+| Confirm before creating | `true` | Yes | Works today. Asks for confirmation before creating a new periodic note when you click a date or period in the calendar. |
 
 ## Identity
 
-See [multi-user identity](/obsidian-daily-notes-ng/features/identity/).
+**Status: Works today.** See [multi-user identity](/obsidian-daily-notes-ng/features/identity/). The subsections below appear after you turn on **Enable multi-user identity**.
 
 ### Core
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Enable multi-user identity | `false` | Master toggle for the identity system |
+| Enable multi-user identity | `false` | Master toggle for device registration, person/group journal filtering, `{{person}}` interpolation, and creator attribution. |
 
 ### Device registration
 
 | Setting | Description |
 |---------|-------------|
-| This device | (read-only) Device name, ID prefix, registered person |
-| Register this device | Person note path with autocomplete + Register button |
-| Registered devices | Table of all mappings with Remove buttons |
+| This device | Read-only display of the detected device name, device ID prefix, and currently registered person note path. |
+| Register this device | Person note path with file autocomplete and a **Register** button. |
+| Registered devices | List of all device-to-person mappings with **Remove** buttons. |
 
 ### Attribution
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Auto-set creator | `false` | Add [creator](/obsidian-daily-notes-ng/concepts/glossary/#creator-attribution) frontmatter |
-| Creator field name | `creator` | Frontmatter property name |
+| Auto-set creator on new notes | `false` | Adds a [creator](/obsidian-daily-notes-ng/concepts/glossary/#creator-attribution) frontmatter list linking to the current user's person note. |
+| Creator field name | `creator` | Frontmatter property name used for the creator link. |
 
 ### Note identity
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| UUID property name | `dnngId` | Frontmatter property for [note UUIDs](/obsidian-daily-notes-ng/concepts/glossary/#note-uuid). Empty to disable. |
-| Auto-generate UUIDs | `true` | Generate UUID on new notes |
+| UUID property name | `dnngId` | Frontmatter property for [note UUIDs](/obsidian-daily-notes-ng/concepts/glossary/#note-uuid). Leave empty to disable. |
+| Auto-generate UUIDs | `true` | Generates a UUID v4 on every new periodic note. Because this defaults to `true`, UUIDs are written on new periodic notes even while multi-user identity is turned off, unless disabled per journal or after enabling Identity settings. |
 
 ### Discovery
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Person notes folder | (empty) | Folder to scan for person notes. Empty = entire vault. Autocomplete available. |
-| Group notes folder | (empty) | Folder to scan for group notes. Autocomplete available. |
+| Person notes folder | Empty | Filters the file suggester in Settings to paths starting with this folder. Leave empty to suggest markdown files across the entire vault. |
+| Group notes folder | Empty | Saved in plugin settings, but not yet used to filter group note lookups (`GroupRegistry` resolves wikilinks across the vault). |
 
 ### Advanced type configuration
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Identity type property | `type` | Frontmatter key for person/group detection |
-| Person type value | `person` | Value identifying person notes |
-| Group type value | `group` | Value identifying group notes |
-| Members property | `members` | Key for group member lists |
+| Identity type property | `type` | Frontmatter key used to detect person and group notes. |
+| Person type value | `person` | Value identifying person notes. |
+| Group type value | `group` | Value identifying group notes. |
+| Members property | `members` | Frontmatter key containing a group's list of member wikilinks. |
 
 ## Todo rollover
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Enable | `false` | Carry incomplete checkboxes from previous note |
-| Include sub-items | `true` | Also carry nested items |
-| Delete completed | `false` | Remove completed items from previous note |
+:::caution[Planned, not built yet]
+Todo rollover is not built yet. See [Todo rollover](/obsidian-daily-notes-ng/features/todo-rollover/).
+:::
+
+| Setting | Default | In Settings UI? | What happens today |
+|---------|---------|-----------------|--------------------|
+| Enable todo rollover | `false` | Yes | Turning this on saves the setting, but nothing is carried over when new notes are created. |
+| Include sub-items (`rollover.includeSubItems`) | `true` | No | Exists only in settings data; planned and not built yet. |
+| Delete completed (`rollover.deleteOnComplete`) | `false` | No | Exists only in settings data; planned and not built yet. |
+| Rollover on create (`rollover.rolloverOnCreate`) | `true` | No | Exists only in settings data; planned and not built yet. |
+| Heading level (`rollover.headingLevel`) | `0` | No | Exists only in settings data; planned and not built yet. |
 
 ## Frontmatter dates
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Track dates | `true` | Auto-populate created/modified |
-| Created key | `date created` | Property name |
-| Modified key | `date modified` | Property name |
-| Date format | ISO 8601 | Moment.js format |
-| Delay | `10000` | Debounce in ms |
+:::caution[Planned, not built yet]
+Automatic frontmatter date tracking is not built yet. See [Frontmatter dates](/obsidian-daily-notes-ng/features/frontmatter-dates/).
+:::
+
+| Setting | Default | In Settings UI? | What happens today |
+|---------|---------|-----------------|--------------------|
+| Track dates | `true` | Yes | Leaving this on or toggling it does not add or update `date created` or `date modified` in any note's frontmatter (it only writes debug log lines when debug logging is enabled). |
+| Created key (`frontmatter.createdKey`) | `date created` | Per-journal override only | No global control in Settings UI yet; planned and not built yet. |
+| Modified key (`frontmatter.modifiedKey`) | `date modified` | Per-journal override only | No global control in Settings UI yet; planned and not built yet. |
+| Date format (`frontmatter.dateFormat`) | `YYYY-MM-DDTHH:mm:ssZ` | No | Exists only in settings data; planned and not built yet. |
+| Delay (`frontmatter.delayMs`) | `10000` | No | Exists only in settings data; planned and not built yet. |
 
 ## Natural language dates
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Enable | `true` | Toggle inline suggestions |
-| Trigger character | `@` | Character activating suggestions |
-| Date format | `YYYY-MM-DD` | Output format |
-| Insert as link | `true` | Wrap in wikilinks |
+**Status: Works today** (with two JSON-only settings). See [Natural language dates](/obsidian-daily-notes-ng/features/natural-language-dates/).
+
+| Setting | Default | In Settings UI? | Status and description |
+|---------|---------|-----------------|------------------------|
+| Enable date suggestions | `true` | Yes | Works today. Turns inline date suggestions on or off (reload the plugin after toggling). |
+| Trigger character | `@` | Yes (when enabled) | Works today. Character or prefix that activates inline suggestions. |
+| Date format (`nlp.dateFormat`) | `YYYY-MM-DD` | No | Used by the suggester, but has no control in Settings UI yet (defaults to `YYYY-MM-DD` unless edited in `data.json`). |
+| Insert as link (`nlp.insertAsLink`) | `true` | No | Used by the suggester to wrap dates in `[[wikilinks]]`, but has no control in Settings UI yet (defaults to `true` unless edited in `data.json`). |
 
 ## Templates
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Use Templater | `true` | Delegate to Templater when available |
+**Status: Works today** (global toggle is JSON-only). See [Templates](/obsidian-daily-notes-ng/features/templates/).
+
+| Setting | Default | In Settings UI? | Status and description |
+|---------|---------|-----------------|------------------------|
+| Use Templater (`templates.useTemplater`) | `true` | Per-journal override only | Delegates template processing to Templater when Templater is installed with **Trigger Templater on new file creation** turned on. There is no global toggle in Settings UI yet; override it per journal under **Overrides > Use Templater** or edit `data.json`. |
+
+## Navigation
+
+:::caution[Planned, not built yet]
+Breadcrumbs and header previous/next controls are not built yet, and neither option has a control in Settings UI.
+:::
+
+| Setting | Default | In Settings UI? | What happens today |
+|---------|---------|-----------------|--------------------|
+| Show breadcrumbs (`navigation.showBreadcrumbs`) | `true` | No | Planned, not built yet. `BreadcrumbRenderer` is not registered or implemented. |
+| Prev/next in header (`navigation.prevNextInHeader`) | `true` | No | Planned, not built yet. No header navigation bar is rendered. |
 
 ## Debug
 
+**Status: Works today.**
+
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Enable debug logging | `false` | Write to `debug.log` |
+| Enable debug logging | `false` | Writes detailed logs to `debug.log` in the vault root. |
+| Console output | `true` | Shown when debug logging is enabled. Also prints logs to the developer console (`Ctrl+Shift+I`). |
+| Category filters | All enabled | Shown when debug logging is enabled. Per-subsystem toggles for Core, Identity, Templates, and Other log tags. |
+| Clear debug log | Action button | Shown when debug logging is enabled. Clears `debug.log`. |
+
+## Mobile quick access
+
+**Status: Works today on mobile.**
+
+On mobile devices, Settings shows an extra **Mobile quick access** section with a **How to set up** button that opens instructions for adding Daily Notes NG commands to the mobile ribbon menu and keyboard toolbar.

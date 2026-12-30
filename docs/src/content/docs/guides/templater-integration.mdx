@@ -1,28 +1,46 @@
 ---
 title: Templater integration
-description: Using Daily Notes NG with Templater
+description: Using Daily Notes NG with the Templater plugin
 ---
 
-Daily Notes NG automatically detects and integrates with Templater when it's installed.
+Daily Notes NG detects [Templater](https://github.com/SilentVoid13/Templater) and delegates template processing to it automatically when Templater is installed and configured to process new files.
+
+## Requirements
+
+Daily Notes NG delegates a journal's template to Templater when all three conditions hold:
+
+1. The **Templater** plugin is installed and enabled.
+2. Templater's **Trigger Templater on new file creation** setting is turned on.
+3. **Use Templater** is enabled for the journal (enabled globally by default; can be overridden per journal under a journal card's **Overrides** section).
+
+If Templater is not installed, **Trigger Templater on new file creation** is turned off, or **Use Templater** is set to **Off** on that journal, Daily Notes NG automatically falls back to its built-in variable engine (`{{title}}`, `{{date}}`, `{{time}}`, and `{{person}}`).
 
 ## How it works
 
-When creating a periodic note:
+When creating a new periodic note with Templater active:
 
-1. Daily Notes NG creates the file with the configured template
-2. If Templater is installed, it delegates template processing to Templater
-3. All Templater syntax (`<% %>` tags) is resolved by Templater's engine
+1. Daily Notes NG reads the journal's configured template file and creates the new note with that raw template content.
+2. Daily Notes NG writes any configured creator and UUID frontmatter properties.
+3. Daily Notes NG calls Templater to evaluate `<% %>` commands in the new file before opening it, so the note opens already rendered rather than being rewritten in the background while you start typing.
+4. After opening the note, Daily Notes NG asks Templater to jump to any `<% tp.file.cursor() %>` marker if Templater's **Automatic jump to cursor** setting is enabled.
+
+Daily Notes NG checks Templater's **Trigger Templater on new file creation** toggle in both Templater 2.x per-vault local storage and older plugin settings.
+
+## Folder templates and per-journal overrides
+
+- **Templater folder templates:** If a journal has its own **Template** path configured and Templater also has a folder template for that folder, Daily Notes NG's journal template is used because Templater only applies folder templates to notes with an empty body. If you leave the journal's **Template** path empty, Templater's folder template runs and merges cleanly with Daily Notes NG's creator and UUID frontmatter.
+- **Turning off Templater for one journal:** Setting a journal's **Use Templater** override to **Off** stops Daily Notes NG from calling Templater and uses Daily Notes NG's built-in variables instead. If Templater's global **Trigger Templater on new file creation** setting is turned on, Templater will still evaluate `<% %>` commands in newly created files unless you also add that journal's folder to Templater's **Excluded folders** or enable **Only trigger for files matching a template rule** in Templater.
 
 ## Recommended template pattern
 
 ```markdown
 ---
 created: <% tp.file.creation_date() %>
-week: <% moment(tp.file.title).format("gggg-[W]WW") %>
+week: <% moment(tp.file.title).format("GGGG-[W]WW") %>
 ---
 << [[<% tp.date.now("YYYY-MM-DD", -1, tp.file.title, "YYYY-MM-DD") %>]] | [[<% tp.date.now("YYYY-MM-DD", 1, tp.file.title, "YYYY-MM-DD") %>]] >>
 
 # <% moment(tp.file.title, "YYYY-MM-DD").format("dddd, MMMM D, YYYY") %>
 ```
 
-The critical technique is passing the filename as a reference date to `tp.date.now()`, ensuring yesterday/tomorrow links calculate correctly even when creating past or future notes.
+Passing `tp.file.title` as the reference date to `tp.date.now()` ensures that previous-day and next-day links are calculated from the note's own date even when you create a past or future daily note.

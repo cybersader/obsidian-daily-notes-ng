@@ -8,7 +8,7 @@ sidebar:
 ## Prerequisites
 
 - [Bun](https://bun.sh) (package manager and runtime)
-- [Obsidian](https://obsidian.md) 1.12+ (with CLI support)
+- [Obsidian](https://obsidian.md) 1.12+ (with CLI support for local integration testing)
 - Git
 
 ## Clone and install
@@ -25,39 +25,40 @@ bun install
 obsidian-daily-notes-ng/
 ├── src/                          # Plugin source code
 │   ├── main.ts                   # Plugin entry point
-│   ├── constants.ts              # Default settings
+│   ├── constants.ts              # Default settings and legacy DNNG migration
 │   ├── settings/                 # Settings tab and types
-│   ├── periodic/                 # Periodic note creation and navigation
-│   ├── calendar/                 # Calendar sidebar (ItemView)
-│   ├── templates/                # Template engine + Templater bridge
-│   ├── navigation/               # Command palette commands
-│   ├── rollover/                 # Todo rollover logic
-│   ├── frontmatter/              # Date tracking in frontmatter
+│   ├── periodic/                 # Periodic note creation, date utilities, and legacy weekly lookup
+│   ├── calendar/                 # Calendar sidebar view, month grid widget, and confirmation modal
+│   ├── templates/                # Built-in template engine and Templater bridge
+│   ├── navigation/               # Command Palette commands (BreadcrumbRenderer is a planned stub)
+│   ├── rollover/                 # Todo rollover (stub, planned)
+│   ├── frontmatter/              # Frontmatter utilities and date tracker (tracker is a planned stub)
 │   ├── nlp/                      # Natural language date parsing (chrono-node)
 │   ├── identity/                 # Multi-user identity system
-│   ├── compat/                   # Periodic Notes migration
+│   ├── compat/                   # Periodic Notes import and interface compat (unwired, planned)
+│   ├── ui/                       # Unused ribbon constants and unregistered status bar (planned)
 │   └── utils/                    # Debug logging, deep merge
 ├── tests/                        # Unit tests (Bun test runner)
 ├── test/e2e/                     # E2E tests (wdio-obsidian-service)
 ├── dnng-test-vault/              # Embedded test vault
-├── docs/                         # This documentation (Astro Starlight)
+├── docs/                         # This documentation site (Astro Starlight)
 ├── .claude/                      # Agent instructions and skills
 │   ├── CLAUDE.md                 # Project-specific agent instructions
 │   └── skills/obsidian-cli/      # Obsidian CLI skill for testing
-└── .github/workflows/            # CI: release + docs deploy
+└── .github/workflows/            # CI (lint/test/build), E2E, release, and docs deploy
 ```
 
 ## Build commands
 
 | Command | Description |
 |---------|-------------|
-| `bun run dev` | Watch mode — rebuilds on change, outputs to test vault |
-| `bun run build` | Production build — type-check + bundle |
+| `bun run dev` | Watch mode: rebuilds on change and outputs to the test vault |
+| `bun run build` | Production build: type-check and bundle |
 | `bun test` | Run unit tests |
-| `bun test --watch` | Run tests in watch mode |
-| `bun run lint` | ESLint with obsidian-plugin rules |
-| `bun run e2e` | Run E2E tests (wdio-obsidian-service) |
-| `bun run build:test` | Build + deploy to test vault |
+| `bun test --watch` | Run unit tests in watch mode |
+| `bun run lint` | Run ESLint with `eslint-plugin-obsidianmd` rules |
+| `bun run e2e` | Run E2E tests (`wdio-obsidian-service`) |
+| `bun run build:test` | Build and deploy to the embedded test vault |
 
 ## Development mode
 
@@ -65,7 +66,7 @@ obsidian-daily-notes-ng/
 bun run dev
 ```
 
-This watches `src/` and outputs to `dnng-test-vault/.obsidian/plugins/daily-notes-ng/`. Open the test vault in Obsidian and reload the plugin after each change:
+This watches `src/` and writes output to `dnng-test-vault/.obsidian/plugins/daily-notes-ng/`. Open the test vault in Obsidian and reload the plugin after each change:
 
 ```bash
 OBS="/mnt/c/Users/Cybersader/AppData/Local/Obsidian/Obsidian.com"
@@ -76,26 +77,27 @@ $OBS vault=dnng-test-vault plugin:reload id=daily-notes-ng
 
 | Tool | Purpose |
 |------|---------|
-| **Bun** | Package manager, script runner, test runner |
-| **esbuild** | Bundler (CJS format, ES2018 target) |
+| **Bun** | Package manager, script runner, and unit test runner |
+| **esbuild** | Bundler (CommonJS format, ES2018 target) |
 | **TypeScript** | Language (strict mode) |
-| **ESLint 9** | Linting with `eslint-plugin-obsidianmd` for community plugin compliance |
+| **ESLint 9** | Linting with `eslint-plugin-obsidianmd` for Obsidian community plugin rules |
 | **wdio-obsidian-service** | E2E testing with sandboxed Obsidian instances |
 | **Astro Starlight** | Documentation site |
-| **chrono-node** | Natural language date parsing (only runtime dependency) |
+| **chrono-node** | Natural language date parsing (the only runtime dependency) |
 
 ## Linting for community plugin submission
 
-The ESLint config enforces Obsidian community plugin guidelines:
+The ESLint config checks Obsidian community plugin guidelines:
 
 ```bash
 bun run lint
 ```
 
 Key rules:
-- **Sentence case** for all UI text (`obsidianmd/ui/sentence-case`)
-- **No manual HTML headings** in settings (`obsidianmd/settings-tab/no-manual-html-headings`)
-- **No plugin name in headings** (`obsidianmd/settings-tab/no-problematic-settings-headings`)
-- **Manifest validation** (`obsidianmd/validate-manifest`)
+
+- Sentence case for UI text (`obsidianmd/ui/sentence-case`)
+- No manual HTML headings in settings (`obsidianmd/settings-tab/no-manual-html-headings`)
+- No plugin name in settings headings (`obsidianmd/settings-tab/no-problematic-settings-headings`)
+- Manifest validation (`obsidianmd/validate-manifest`)
 
 See the [Obsidian Plugin Guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines) for full requirements.

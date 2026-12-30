@@ -29,7 +29,7 @@ export class TemplateEngine {
   resolveVariables(content: string, context: TemplateContext): string {
     return content.replace(/\{\{([^}]+)\}\}/g, (match, key: string) => {
       const trimmed = key.trim();
-      if (trimmed in context) {
+      if (Object.prototype.hasOwnProperty.call(context, trimmed)) {
         return context[trimmed] ?? match;
       }
       return match;
