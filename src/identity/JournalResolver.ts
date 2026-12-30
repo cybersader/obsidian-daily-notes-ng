@@ -2,7 +2,7 @@ import { App, TFile, normalizePath } from 'obsidian';
 import type { DailyNotesNGSettings, JournalDefinition } from '../settings/types';
 import type { Periodicity } from '../periodic/periodicity';
 import { parseNotePath } from '../periodic/dateUtils';
-import { usesLegacyWeeklyLookup } from '../periodic/legacyWeekly';
+import { legacyWeeklyLocale } from '../periodic/legacyWeekly';
 import type { UserRegistry } from './UserRegistry';
 import type { PersonNoteService } from './PersonNoteService';
 import type { GroupRegistry } from './GroupRegistry';
@@ -155,7 +155,7 @@ export class JournalResolver {
   identifyJournal(filePath: string): JournalDefinition | null {
     for (const journal of this.getAvailableJournals()) {
       const folder = this.resolveFolder(journal);
-      if (parseNotePath(filePath, folder, journal.format, usesLegacyWeeklyLookup(journal)) !== null) {
+      if (parseNotePath(filePath, folder, journal.format, legacyWeeklyLocale(journal)) !== null) {
         this.debug.log('JournalResolver', 'identifyJournal match', {
           filePath,
           journal: journal.name,

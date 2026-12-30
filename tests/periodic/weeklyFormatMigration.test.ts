@@ -359,6 +359,47 @@ describe('weekly format upgrade offer and legacy note handling', () => {
       assertExistingFilesUntouched(vault, snap);
     });
 
+    test('still finds older notes after Obsidian changes language', async () => {
+      moment.locale('en');
+      const journal = makeWeeklyJournal({ format: OLD_WEEKLY_FORMAT });
+      expect(acceptWeeklyFormatUpgrade(journal)).toBe(true);
+      journal.legacyWeeklyResolutions = { '2022-W52': '2021-W52' };
+      const ask = jest.fn();
+      const { vault, manager } = createHarness({ journals: [journal] }, { askWeeklyNoteOwner: ask });
+      vault.seedFile('Journal/Weekly/2027-W53.md', 'this week');
+      vault.seedFile('Journal/Weekly/2022-W52.md', 'last week of 2021');
+      const before = snapshotFiles(vault);
+
+      moment.locale('en-gb');
+      const safe = await manager.openPeriodicNote(moment('2026-12-29', 'YYYY-MM-DD', true), journal);
+      const answered = await manager.openPeriodicNote(moment('2021-12-29', 'YYYY-MM-DD', true), journal);
+
+      expect(safe?.path).toBe('Journal/Weekly/2027-W53.md');
+      expect(answered?.path).toBe('Journal/Weekly/2022-W52.md');
+      expect(ask).not.toHaveBeenCalled();
+      expect(vault.createCalls).toHaveLength(0);
+      assertExistingFilesUntouched(vault, before);
+    });
+
+    test('next and previous start from the week the person chose', () => {
+      moment.locale('en');
+      const journal = makeWeeklyJournal({
+        hasLegacyWeeklyNotes: true,
+        legacyWeekLocale: 'en',
+        legacyWeeklyResolutions: { '2022-W52': '2021-W52' },
+      });
+      const { vault, app, settings, journalResolver, debug } = createHarness({ journals: [journal] });
+      vault.activeFile = vault.seedFile('Journal/Weekly/2022-W52.md', 'last week of 2021');
+      const openPeriodicNote = jest.fn();
+      const nav = new NavigationCommands({ app, settings, journalResolver, debug, periodicManager: { openPeriodicNote } } as any);
+
+      (nav as any).openRelative('weekly', 1);
+      (nav as any).openRelative('weekly', -1);
+
+      const opened = openPeriodicNote.mock.calls.map((c: any[]) => c[0].format('YYYY-MM-DD'));
+      expect(opened).toEqual(['2022-01-03', '2021-12-20']);
+    });
+
     test('next and previous from safe old-named note 2027-W53 navigate from Dec 28, 2026', async () => {
       moment.locale('en');
       setSystemTime(new Date(2025, 5, 15, 12, 0, 0));

@@ -25,6 +25,7 @@ export function acceptWeeklyFormatUpgrade(journal: JournalDefinition): boolean {
   if (!needsWeeklyFormatOffer(journal)) return false;
   journal.format = NEW_WEEKLY_FORMAT;
   journal.hasLegacyWeeklyNotes = true;
+  journal.legacyWeekLocale = (window as any).moment.locale();
   return true;
 }
 
@@ -35,18 +36,22 @@ export const dismissWeeklyFormatNotice = (s: DailyNotesNGSettings): void => {
 export const usesLegacyWeeklyLookup = (j: JournalDefinition): boolean =>
   j.periodicity === 'weekly' && j.format === NEW_WEEKLY_FORMAT && j.hasLegacyWeeklyNotes === true;
 
-export function getLegacyWeeklyFilenames(date: moment.Moment): string[] {
+/** The language whose week-year rule named this journal's older notes, or false if it has none. */
+export const legacyWeeklyLocale = (j: JournalDefinition): string | false =>
+  usesLegacyWeeklyLookup(j) && (j.legacyWeekLocale ?? ((window as any).moment.locale() as string));
+
+export function getLegacyWeeklyFilenames(date: moment.Moment, locale: string = (window as any).moment.locale()): string[] {
   const monday = date.clone().startOf('isoWeek');
   const canonical = monday.format(NEW_WEEKLY_FORMAT);
   const names = new Set<string>();
   for (let d = 0; d < 7; d++) {
-    const legacy = monday.clone().add(d, 'days').format(OLD_WEEKLY_FORMAT);
+    const legacy = monday.clone().add(d, 'days').locale(locale).format(OLD_WEEKLY_FORMAT);
     if (legacy !== canonical) names.add(legacy);
   }
   return Array.from(names);
 }
 
-export function getPossibleIsoWeeksForWeeklyFilename(filename: string): string[] {
+export function getPossibleIsoWeeksForWeeklyFilename(filename: string, locale?: string): string[] {
   const match = WEEKLY_NAME_PATTERN.exec(filename);
   if (!match) return [];
   const year = Number(match[1]);
@@ -59,17 +64,25 @@ export function getPossibleIsoWeeksForWeeklyFilename(filename: string): string[]
     const key = `${cy}-W${weekStr}`;
     const mon: moment.Moment = (window as any).moment(key, NEW_WEEKLY_FORMAT, true);
     if (!mon.isValid() || mon.format(NEW_WEEKLY_FORMAT) !== key) continue;
-    if (key === filename || getLegacyWeeklyFilenames(mon).includes(filename)) {
+    if (key === filename || getLegacyWeeklyFilenames(mon, locale).includes(filename)) {
       matches.push(key);
     }
   }
   return matches;
 }
 
-export function resolveSafeLegacyWeeklyDate(filename: string): moment.Moment | null {
-  const possible = getPossibleIsoWeeksForWeeklyFilename(filename);
+export function resolveSafeLegacyWeeklyDate(filename: string, locale: string): moment.Moment | null {
+  const possible = getPossibleIsoWeeksForWeeklyFilename(filename, locale);
   if (possible.length !== 1 || possible[0] === filename) return null;
   const parsed: moment.Moment = (window as any).moment(possible[0], NEW_WEEKLY_FORMAT, true);
+  return parsed.isValid() ? parsed : null;
+}
+
+/** The week a person chose for an older name that could mean two weeks. */
+export function rememberedWeeklyDate(filename: string, journal: JournalDefinition): moment.Moment | null {
+  const week = usesLegacyWeeklyLookup(journal) ? journal.legacyWeeklyResolutions?.[filename] : undefined;
+  if (!week) return null;
+  const parsed: moment.Moment = (window as any).moment(week, NEW_WEEKLY_FORMAT, true);
   return parsed.isValid() ? parsed : null;
 }
 
@@ -136,12 +149,13 @@ export function showWeeklyFormatOfferNotice(
   const fragment = createFragment((frag) => {
     frag.createDiv({
       text:
-        'Daily Notes NG has a weekly filename fix available. ' +
-        'Open plugin settings under journals to update your weekly format without renaming existing notes.',
+        'Daily Notes NG can name some weekly notes with the wrong year around New Year. ' +
+        'You can switch to the corrected name format in settings. Your existing notes will not be renamed.',
     });
-    const actions = frag.createDiv();
+    const actions = frag.createDiv('dnng-notice-actions');
     actions.createEl('button', { text: 'Open settings', cls: 'mod-cta' }).addEventListener('click', (ev) => {
       ev.stopPropagation();
+      notice.hide();
       onOpenSettings();
     });
     actions.createEl('button', { text: 'Dismiss' }).addEventListener('click', async (ev) => {

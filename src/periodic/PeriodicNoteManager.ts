@@ -13,6 +13,7 @@ import {
   formatIsoWeekRange,
   getLegacyWeeklyFilenames,
   getPossibleIsoWeeksForWeeklyFilename,
+  legacyWeeklyLocale,
   usesLegacyWeeklyLookup,
   type WeeklyDisambiguationRequest,
 } from './legacyWeekly';
@@ -140,7 +141,7 @@ export class PeriodicNoteManager {
     // Create the file
     const newFile = await this.app.vault.create(path, content);
 
-    if (usesLegacyWeeklyLookup(journal) && getPossibleIsoWeeksForWeeklyFilename(filename).length > 1) {
+    if (usesLegacyWeeklyLookup(journal) && getPossibleIsoWeeksForWeeklyFilename(filename, legacyWeeklyLocale(journal) || undefined).length > 1) {
       journal.legacyWeeklyResolutions = { ...journal.legacyWeeklyResolutions, [filename]: filename };
       await this.options.saveSettings?.();
     }
@@ -205,7 +206,7 @@ export class PeriodicNoteManager {
     if (!(folderObj instanceof TFolder)) return [];
 
     const notes: TFile[] = [];
-    this.collectMatchingNotes(folderObj, folder, journal.format, usesLegacyWeeklyLookup(journal), notes);
+    this.collectMatchingNotes(folderObj, folder, journal.format, legacyWeeklyLocale(journal), notes);
     return notes;
   }
 
@@ -213,16 +214,16 @@ export class PeriodicNoteManager {
     dir: TFolder,
     rootFolder: string,
     format: string,
-    allowSafeLegacyWeekly: boolean,
+    legacyLocale: string | false,
     results: TFile[]
   ): void {
     for (const child of dir.children) {
       if (child instanceof TFolder) {
-        this.collectMatchingNotes(child, rootFolder, format, allowSafeLegacyWeekly, results);
+        this.collectMatchingNotes(child, rootFolder, format, legacyLocale, results);
       } else if (
         child instanceof TFile &&
         child.extension === 'md' &&
-        parseNotePath(child.path, rootFolder, format, allowSafeLegacyWeekly) !== null
+        parseNotePath(child.path, rootFolder, format, legacyLocale) !== null
       ) {
         results.push(child);
       }
@@ -233,10 +234,10 @@ export class PeriodicNoteManager {
     date: moment.Moment, journal: JournalDefinition, folder: string, requestedWeek: string, useFolderNotes: boolean
   ): TFile | null {
     const res = journal.legacyWeeklyResolutions;
-    for (const name of [requestedWeek, ...getLegacyWeeklyFilenames(date)]) {
+    for (const name of [requestedWeek, ...getLegacyWeeklyFilenames(date, legacyWeeklyLocale(journal) || undefined)]) {
       const file = this.findExistingNote(folder, name, useFolderNotes);
       if (!file) continue;
-      const possible = getPossibleIsoWeeksForWeeklyFilename(name);
+      const possible = getPossibleIsoWeeksForWeeklyFilename(name, legacyWeeklyLocale(journal) || undefined);
       if (res?.[name] === requestedWeek || (possible.length === 1 && possible[0] === requestedWeek)) return file;
     }
     return null;
@@ -245,7 +246,7 @@ export class PeriodicNoteManager {
   private async resolveLegacyWeeklyOpen(
     date: moment.Moment, journal: JournalDefinition, folder: string, requestedWeek: string, useFolderNotes: boolean
   ): Promise<TFile | 'abort' | null> {
-    const entries = [requestedWeek, ...getLegacyWeeklyFilenames(date)].map((name) => ({
+    const entries = [requestedWeek, ...getLegacyWeeklyFilenames(date, legacyWeeklyLocale(journal) || undefined)].map((name) => ({
       name, file: this.findExistingNote(folder, name, useFolderNotes),
     }));
 
@@ -292,7 +293,7 @@ export class PeriodicNoteManager {
   private async resolveCandidateOwner(
     file: TFile, candidateName: string, journal: JournalDefinition, requestedWeek: string
   ): Promise<string | null> {
-    const possible = getPossibleIsoWeeksForWeeklyFilename(candidateName);
+    const possible = getPossibleIsoWeeksForWeeklyFilename(candidateName, legacyWeeklyLocale(journal) || undefined);
     if (possible.length <= 1) return possible[0] ?? requestedWeek;
     const remembered = journal.legacyWeeklyResolutions?.[candidateName];
     if (remembered && possible.includes(remembered)) return remembered;

@@ -33,7 +33,7 @@ export function parseNotePath(
   filePath: string,
   folder: string,
   format: string,
-  allowSafeLegacyWeekly = true
+  legacyLocale: string | false = false
 ): moment.Moment | null {
   const normalizedFile = normalizePath(filePath);
   if (!normalizedFile.endsWith('.md')) return null;
@@ -47,12 +47,12 @@ export function parseNotePath(
     relative = normalizedFile.slice(0, -3);
   }
 
-  const direct = parseStrictRoundTrip(relative, format, allowSafeLegacyWeekly);
+  const direct = parseStrictRoundTrip(relative, format, legacyLocale);
   if (direct) return direct;
 
   const parts = relative.split('/');
   if (parts.length >= 2 && parts[parts.length - 1] === parts[parts.length - 2]) {
-    return parseStrictRoundTrip(parts.slice(0, -1).join('/'), format, allowSafeLegacyWeekly);
+    return parseStrictRoundTrip(parts.slice(0, -1).join('/'), format, legacyLocale);
   }
 
   return null;
@@ -70,10 +70,10 @@ function readableWeekFormat(format: string): string {
   return format.replace(/\[[^\]]*\]|gggg/g, (part) => (part === 'gggg' ? 'GGGG' : part));
 }
 
-function parseStrictRoundTrip(candidate: string, format: string, allowSafeLegacyWeekly: boolean): moment.Moment | null {
+function parseStrictRoundTrip(candidate: string, format: string, legacyLocale: string | false): moment.Moment | null {
   const parsed = parseDate(candidate, readableWeekFormat(format));
   if (parsed) return normalizePath(parsed.format(format)) === candidate ? parsed : null;
-  return allowSafeLegacyWeekly && format === NEW_WEEKLY_FORMAT ? resolveSafeLegacyWeeklyDate(candidate) : null;
+  return legacyLocale && format === NEW_WEEKLY_FORMAT ? resolveSafeLegacyWeeklyDate(candidate, legacyLocale) : null;
 }
 
 /**

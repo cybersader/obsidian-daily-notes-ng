@@ -2,6 +2,7 @@ import { FuzzySuggestModal, Notice } from 'obsidian';
 import type DailyNotesNGPlugin from '../main';
 import { ALL_PERIODICITIES, PERIODICITY_LABELS, type Periodicity } from '../periodic/periodicity';
 import { navigatePeriod, parseNotePath, today } from '../periodic/dateUtils';
+import { legacyWeeklyLocale, rememberedWeeklyDate } from '../periodic/legacyWeekly';
 import type { JournalDefinition } from '../settings/types';
 
 /**
@@ -112,7 +113,8 @@ export class NavigationCommands {
     if (journal && journal.periodicity === periodicity) {
       // Navigate within the same journal
       const folder = this.plugin.journalResolver.resolveFolder(journal);
-      const currentDate = parseNotePath(activeFile!.path, folder, journal.format);
+      const currentDate = rememberedWeeklyDate(activeFile!.basename, journal)
+        ?? parseNotePath(activeFile!.path, folder, journal.format, legacyWeeklyLocale(journal));
       const targetDate = currentDate
         ? navigatePeriod(currentDate, periodicity, direction)
         : navigatePeriod(today(), periodicity, direction);

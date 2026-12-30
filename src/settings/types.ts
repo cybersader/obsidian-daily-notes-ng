@@ -42,6 +42,8 @@ export interface JournalDefinition {
 
   /** Set when upgraded from gggg-[W]WW so older New Year weekly notes remain findable. */
   hasLegacyWeeklyNotes?: boolean;
+  /** Obsidian language when upgraded. The older names depend on it, so later language changes must not. */
+  legacyWeekLocale?: string;
   /** Remembered owner week (GGGG-[W]WW) for ambiguous weekly filenames. */
   legacyWeeklyResolutions?: Record<string, string>;
 }
