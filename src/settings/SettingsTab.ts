@@ -516,14 +516,17 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     const yesterdayName = yesterday.format(journal.format);
     const folderName = folder.split('/').pop() ?? 'Index';
 
+    // With subfolders in the format, a folder note is named after the last part only
+    const leaf = (name: string) => name.split('/').pop() ?? name;
+
     let tree = `${folder}/\n`;
     if (baseMoc) tree += `\u251C\u2500\u2500 ${folderName}.base\n`;
 
     if (folderNoteMode) {
       tree += `\u251C\u2500\u2500 ${todayName}/\n`;
-      tree += `\u2502   \u2514\u2500\u2500 ${todayName}.md\n`;
+      tree += `\u2502   \u2514\u2500\u2500 ${leaf(todayName)}.md\n`;
       tree += `\u2514\u2500\u2500 ${yesterdayName}/\n`;
-      tree += `    \u2514\u2500\u2500 ${yesterdayName}.md\n`;
+      tree += `    \u2514\u2500\u2500 ${leaf(yesterdayName)}.md\n`;
     } else {
       tree += `\u251C\u2500\u2500 ${todayName}.md\n`;
       tree += `\u2514\u2500\u2500 ${yesterdayName}.md\n`;
@@ -536,7 +539,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     if (folderNoteMode) parts.push('folder-note mode');
     if (baseMoc) parts.push('auto base MOC');
     if (journal.templatePath) parts.push(`template: ${journal.templatePath}`);
-    info.setText(parts.length > 0 ? parts.join(' \u00B7 ') : 'flat mode');
+    info.setText(parts.length > 0 ? parts.join(', ') : 'flat mode');
   }
 
   private renderFolderNotesSection(containerEl: HTMLElement): void {
