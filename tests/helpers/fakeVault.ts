@@ -7,6 +7,8 @@ export interface FakeVaultOptions {
   createFolderDelayMs?: number;
   /** Optional Templater plugin stub returned by app.plugins.getPlugin('templater-obsidian'). */
   templaterPlugin?: any;
+  /** Optional per-vault localStorage values returned by app.loadLocalStorage(key). */
+  localStorage?: Record<string, any>;
 }
 
 /**
@@ -35,12 +37,14 @@ export class FakeVault {
   private createDelayMs: number;
   private createFolderDelayMs: number;
   private templaterPlugin: any;
+  private localStorageData: Record<string, any>;
   private vaultListeners = new Set<VaultEventRef>();
 
   constructor(options: FakeVaultOptions = {}) {
     this.createDelayMs = options.createDelayMs ?? 0;
     this.createFolderDelayMs = options.createFolderDelayMs ?? 0;
     this.templaterPlugin = options.templaterPlugin ?? null;
+    this.localStorageData = { ...(options.localStorage ?? {}) };
     // Root folder always exists
     this.folders.set('', new TFolder(''));
   }
@@ -295,6 +299,10 @@ export class FakeVault {
           if (id === 'templater-obsidian') return self.templaterPlugin;
           return null;
         },
+      },
+
+      loadLocalStorage(key: string) {
+        return self.localStorageData[key] ?? null;
       },
     };
   }

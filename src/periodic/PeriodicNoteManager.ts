@@ -195,11 +195,16 @@ export class PeriodicNoteManager {
 
     // Let Templater process the file after creation
     const useTemplater = resolve(journal.useTemplater, this.settings.templates.useTemplater);
-    if (journal.templatePath && useTemplater && this.templaterBridge.isAvailable()) {
+    const shouldUseTemplater = Boolean(journal.templatePath && useTemplater && this.templaterBridge.isAvailable());
+    if (shouldUseTemplater) {
       await this.templaterBridge.processFile(newFile);
     }
 
     await this.openFile(newFile, newLeaf);
+
+    if (shouldUseTemplater) {
+      await this.templaterBridge.jumpToCursor(newFile);
+    }
     return newFile;
   }
 

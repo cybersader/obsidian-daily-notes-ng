@@ -1,5 +1,7 @@
 import { App, TFile } from 'obsidian';
 
+const TEMPLATER_LOCAL_SETTINGS_KEY = 'templater-local-settings';
+
 /**
  * Bridge to the Templater plugin.
  * Detects if Templater is installed and can actively process templates.
@@ -21,12 +23,19 @@ export class TemplaterBridge {
   /**
    * Check if Templater will actively process files on creation.
    * Returns true only if Templater is installed AND trigger_on_file_creation is enabled.
+   * Checks both legacy Templater plugin settings and Templater 2.x per-vault localStorage.
    * If false, we should use our built-in template engine instead.
    */
   isAvailable(): boolean {
     const templater = this.getTemplater();
     if (!templater) return false;
-    return templater.settings?.trigger_on_file_creation === true;
+
+    if (typeof templater.settings?.trigger_on_file_creation === 'boolean') {
+      return templater.settings.trigger_on_file_creation;
+    }
+
+    const localSettings = (this.app as any).loadLocalStorage?.(TEMPLATER_LOCAL_SETTINGS_KEY);
+    return localSettings?.trigger_on_file_creation === true;
   }
 
   /**
@@ -54,6 +63,24 @@ export class TemplaterBridge {
       // Templater processing failed — the file still has raw template content
       // but at least it was created. User can manually trigger Templater.
       console.warn('Daily Notes NG: Templater processing failed', e);
+    }
+  }
+
+  /**
+   * Ask Templater to jump to any <% tp.file.cursor() %> marker in the opened file
+   * when Templater's automatic cursor jump setting is enabled.
+   */
+  async jumpToCursor(file: TFile): Promise<void> {
+    const templater = this.getTemplater();
+    if (!templater) return;
+
+    try {
+      const editorHandler = templater.editor_handler;
+      if (editorHandler?.jump_to_next_cursor_location) {
+        await editorHandler.jump_to_next_cursor_location(file, true);
+      }
+    } catch (e) {
+      console.warn('Daily Notes NG: Templater cursor jump failed', e);
     }
   }
 }

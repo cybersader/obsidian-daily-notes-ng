@@ -21,7 +21,15 @@ When creating a new periodic note with Templater active:
 
 1. Daily Notes NG reads the journal's configured template file and creates the new note with that raw template content.
 2. Daily Notes NG writes any configured creator and UUID frontmatter properties.
-3. Daily Notes NG calls Templater to evaluate `<% %>` commands in the new file.
+3. Daily Notes NG calls Templater to evaluate `<% %>` commands in the new file before opening it, so the note opens already rendered rather than being rewritten in the background while you start typing.
+4. After opening the note, Daily Notes NG asks Templater to jump to any `<% tp.file.cursor() %>` marker if Templater's **Automatic jump to cursor** setting is enabled.
+
+Daily Notes NG checks Templater's **Trigger Templater on new file creation** toggle in both Templater 2.x per-vault local storage and older plugin settings.
+
+## Folder templates and per-journal overrides
+
+- **Templater folder templates:** If a journal has its own **Template** path configured and Templater also has a folder template for that folder, Daily Notes NG's journal template is used because Templater only applies folder templates to notes with an empty body. If you leave the journal's **Template** path empty, Templater's folder template runs and merges cleanly with Daily Notes NG's creator and UUID frontmatter.
+- **Turning off Templater for one journal:** Setting a journal's **Use Templater** override to **Off** stops Daily Notes NG from calling Templater and uses Daily Notes NG's built-in variables instead. If Templater's global **Trigger Templater on new file creation** setting is turned on, Templater will still evaluate `<% %>` commands in newly created files unless you also add that journal's folder to Templater's **Excluded folders** or enable **Only trigger for files matching a template rule** in Templater.
 
 ## Recommended template pattern
 

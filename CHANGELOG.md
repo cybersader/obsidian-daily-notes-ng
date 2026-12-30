@@ -20,6 +20,8 @@
 - Opening the same periodic note twice at the same time no longer races or attempts to create duplicate files or folders
 - Built-in template variables now ignore JavaScript prototype property names such as `{{constructor}}` instead of substituting function code
 - Older `gggg-[W]WW` weekly filenames are now parsed with the right week-year instead of resolving to the current year, and remembered weekly disambiguation choices are preserved after Obsidian Sync reloads settings
+- Templater 2.x's **Trigger Templater on new file creation** setting (stored in Obsidian vault local storage) is now detected so templates run before the new note opens instead of overwriting immediate typing or skipping files when **Only trigger for files matching a template rule** is enabled
+- Templater `<% tp.file.cursor() %>` markers now jump to the cursor after opening newly created periodic notes when Templater's **Automatic jump to cursor** setting is enabled
 
 ## [0.1.18] - 2026-03-28
 
