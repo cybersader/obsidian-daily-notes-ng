@@ -1,4 +1,4 @@
-import { App, TFile, TFolder, normalizePath } from 'obsidian';
+import { App, Notice, TFile, TFolder, normalizePath } from 'obsidian';
 import type { DailyNotesNGSettings, JournalDefinition } from '../settings/types';
 import type { JournalResolver } from '../identity/JournalResolver';
 import type { UserRegistry } from '../identity/UserRegistry';
@@ -8,7 +8,20 @@ import type { TemplaterBridge } from '../templates/TemplaterBridge';
 import { buildTemplateContext } from '../templates/templateVariables';
 import { DEFAULT_BASE_MOC_TEMPLATE } from '../constants';
 import { parseNotePath } from './dateUtils';
+import {
+  askWeeklyNoteOwnerModal,
+  formatIsoWeekRange,
+  getLegacyWeeklyFilenames,
+  getPossibleIsoWeeksForWeeklyFilename,
+  usesLegacyWeeklyLookup,
+  type WeeklyDisambiguationRequest,
+} from './legacyWeekly';
 import type { DebugLog } from '../utils/debug';
+
+export interface PeriodicNoteManagerOptions {
+  saveSettings?: () => Promise<void>;
+  askWeeklyNoteOwner?: (request: WeeklyDisambiguationRequest) => Promise<string | null>;
+}
 
 /** Resolve per-journal override vs global setting. */
 function resolve<T>(journalValue: T | undefined, globalValue: T): T {
@@ -23,6 +36,7 @@ export class PeriodicNoteManager {
   private inFlightOpens = new Map<string, Promise<TFile | null>>();
   private inFlightFolders = new Map<string, Promise<void>>();
   private inFlightBaseMocs = new Map<string, Promise<void>>();
+  private inFlightDisambiguations = new Map<string, Promise<string | null>>();
 
   constructor(
     private app: App,
@@ -32,7 +46,8 @@ export class PeriodicNoteManager {
     private noteUuidService: NoteUuidService,
     private templateEngine: TemplateEngine,
     private templaterBridge: TemplaterBridge,
-    private debug: DebugLog
+    private debug: DebugLog,
+    private options: PeriodicNoteManagerOptions = {}
   ) {}
 
   async openPeriodicNote(date: moment.Moment, journal: JournalDefinition): Promise<TFile | null> {
@@ -81,7 +96,10 @@ export class PeriodicNoteManager {
     });
 
     // Check if note already exists (checks both flat and folder-note paths)
-    const existing = this.findExistingNote(folder, filename, useFolderNotes);
+    const existing = usesLegacyWeeklyLookup(journal)
+      ? await this.resolveLegacyWeeklyOpen(date, journal, folder, filename, useFolderNotes)
+      : this.findExistingNote(folder, filename, useFolderNotes);
+    if (existing === 'abort') return null;
     if (existing) {
       await this.debug.log('PeriodicNoteManager', 'Found existing note', { path: existing.path });
       await this.ensureBaseMoc(folder, journal);
@@ -121,6 +139,11 @@ export class PeriodicNoteManager {
 
     // Create the file
     const newFile = await this.app.vault.create(path, content);
+
+    if (usesLegacyWeeklyLookup(journal) && getPossibleIsoWeeksForWeeklyFilename(filename).length > 1) {
+      journal.legacyWeeklyResolutions = { ...journal.legacyWeeklyResolutions, [filename]: filename };
+      await this.options.saveSettings?.();
+    }
 
     // Add frontmatter via processFrontMatter
     const autoCreator = resolve(journal.autoSetCreator, this.settings.identity.autoSetCreator);
@@ -168,6 +191,9 @@ export class PeriodicNoteManager {
     const folder = this.journalResolver.resolveFolder(journal);
     const filename = date.format(journal.format);
     const useFolderNotes = resolve(journal.folderNoteMode, this.settings.folderNotes.enabled);
+    if (usesLegacyWeeklyLookup(journal)) {
+      return this.findCertainLegacyWeeklyNote(date, journal, folder, filename, useFolderNotes);
+    }
     return this.findExistingNote(folder, filename, useFolderNotes);
   }
 
@@ -179,7 +205,7 @@ export class PeriodicNoteManager {
     if (!(folderObj instanceof TFolder)) return [];
 
     const notes: TFile[] = [];
-    this.collectMatchingNotes(folderObj, folder, journal.format, notes);
+    this.collectMatchingNotes(folderObj, folder, journal.format, usesLegacyWeeklyLookup(journal), notes);
     return notes;
   }
 
@@ -187,19 +213,110 @@ export class PeriodicNoteManager {
     dir: TFolder,
     rootFolder: string,
     format: string,
+    allowSafeLegacyWeekly: boolean,
     results: TFile[]
   ): void {
     for (const child of dir.children) {
       if (child instanceof TFolder) {
-        this.collectMatchingNotes(child, rootFolder, format, results);
+        this.collectMatchingNotes(child, rootFolder, format, allowSafeLegacyWeekly, results);
       } else if (
         child instanceof TFile &&
         child.extension === 'md' &&
-        parseNotePath(child.path, rootFolder, format) !== null
+        parseNotePath(child.path, rootFolder, format, allowSafeLegacyWeekly) !== null
       ) {
         results.push(child);
       }
     }
+  }
+
+  private findCertainLegacyWeeklyNote(
+    date: moment.Moment, journal: JournalDefinition, folder: string, requestedWeek: string, useFolderNotes: boolean
+  ): TFile | null {
+    const res = journal.legacyWeeklyResolutions;
+    for (const name of [requestedWeek, ...getLegacyWeeklyFilenames(date)]) {
+      const file = this.findExistingNote(folder, name, useFolderNotes);
+      if (!file) continue;
+      const possible = getPossibleIsoWeeksForWeeklyFilename(name);
+      if (res?.[name] === requestedWeek || (possible.length === 1 && possible[0] === requestedWeek)) return file;
+    }
+    return null;
+  }
+
+  private async resolveLegacyWeeklyOpen(
+    date: moment.Moment, journal: JournalDefinition, folder: string, requestedWeek: string, useFolderNotes: boolean
+  ): Promise<TFile | 'abort' | null> {
+    const entries = [requestedWeek, ...getLegacyWeeklyFilenames(date)].map((name) => ({
+      name, file: this.findExistingNote(folder, name, useFolderNotes),
+    }));
+
+    let staleRemoved = false;
+    for (const { name, file } of entries) {
+      if (!file && journal.legacyWeeklyResolutions?.[name]) {
+        delete journal.legacyWeeklyResolutions[name];
+        staleRemoved = true;
+      }
+    }
+    if (staleRemoved) await this.options.saveSettings?.();
+
+    const [canonical, ...legacyEntries] = entries;
+    let canonicalBlockedBy: string | null = null;
+
+    if (canonical.file) {
+      const confirmedLegacy = legacyEntries.find((e) => e.file && journal.legacyWeeklyResolutions?.[e.name] === requestedWeek);
+      if (confirmedLegacy?.file) return confirmedLegacy.file;
+      const owner = await this.resolveCandidateOwner(canonical.file, canonical.name, journal, requestedWeek);
+      if (!owner) return 'abort';
+      if (owner === requestedWeek) return canonical.file;
+      canonicalBlockedBy = owner;
+    }
+
+    for (const { name, file } of legacyEntries) {
+      if (!file) continue;
+      const owner = await this.resolveCandidateOwner(file, name, journal, requestedWeek);
+      if (!owner) return 'abort';
+      if (owner === requestedWeek) return file;
+    }
+
+    if (canonical.file && canonicalBlockedBy) {
+      new Notice(
+        `Could not create a weekly note for ${formatIsoWeekRange(requestedWeek)} because ` +
+        `${canonical.file.name} is already used for ${formatIsoWeekRange(canonicalBlockedBy)}. ` +
+        `Rename or move that file first to keep both weeks separate.`,
+        10000
+      );
+      return 'abort';
+    }
+    return null;
+  }
+
+  private async resolveCandidateOwner(
+    file: TFile, candidateName: string, journal: JournalDefinition, requestedWeek: string
+  ): Promise<string | null> {
+    const possible = getPossibleIsoWeeksForWeeklyFilename(candidateName);
+    if (possible.length <= 1) return possible[0] ?? requestedWeek;
+    const remembered = journal.legacyWeeklyResolutions?.[candidateName];
+    if (remembered && possible.includes(remembered)) return remembered;
+
+    const otherWeek = possible.find((w) => w !== requestedWeek)!;
+    const key = `${journal.id}::${candidateName}`;
+    let pending = this.inFlightDisambiguations.get(key);
+    if (!pending) {
+      const ask = this.options.askWeeklyNoteOwner ?? ((req) => askWeeklyNoteOwnerModal(this.app, req));
+      pending = (async () => {
+        const chosen = await ask({
+          file, journal, requestedWeek, otherWeek,
+          requestedLabel: formatIsoWeekRange(requestedWeek),
+          otherLabel: formatIsoWeekRange(otherWeek),
+        });
+        if (chosen) {
+          journal.legacyWeeklyResolutions = { ...journal.legacyWeeklyResolutions, [candidateName]: chosen };
+          await this.options.saveSettings?.();
+        }
+        return chosen;
+      })().finally(() => this.inFlightDisambiguations.delete(key));
+      this.inFlightDisambiguations.set(key, pending);
+    }
+    return pending;
   }
 
   /**

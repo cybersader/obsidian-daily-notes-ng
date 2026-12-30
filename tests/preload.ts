@@ -61,15 +61,123 @@ class MockTFolder {
 }
 
 class MockNotice {
-  static history: { message: string; timeout?: number }[] = [];
-  message: string;
+  static history: { message: string | DocumentFragment; timeout?: number; notice: MockNotice }[] = [];
+  message: string | DocumentFragment;
   timeout?: number;
+  hidden = false;
 
-  constructor(message: string, timeout?: number) {
+  constructor(message: string | DocumentFragment, timeout?: number) {
     this.message = message;
     this.timeout = timeout;
-    MockNotice.history.push({ message, timeout });
+    MockNotice.history.push({ message, timeout, notice: this });
   }
+
+  hide(): void {
+    this.hidden = true;
+  }
+}
+
+class MockEl {
+  tag: string;
+  textContent = '';
+  cls = '';
+  children: MockEl[] = [];
+  listeners = new Map<string, ((ev?: any) => any)[]>();
+
+  constructor(tag = 'div', opts?: string | { text?: string; cls?: string }) {
+    this.tag = tag;
+    if (typeof opts === 'string') {
+      this.cls = opts;
+    } else if (opts) {
+      if (opts.text) this.textContent = opts.text;
+      if (opts.cls) this.cls = opts.cls;
+    }
+  }
+
+  empty(): void {
+    this.children = [];
+    this.textContent = '';
+  }
+
+  appendText(text: string): void {
+    this.children.push(new MockEl('#text', { text }));
+  }
+
+  createEl(tag: string, opts?: string | { text?: string; cls?: string }): MockEl {
+    const child = new MockEl(tag, opts);
+    this.children.push(child);
+    return child;
+  }
+
+  createDiv(opts?: string | { text?: string; cls?: string }): MockEl {
+    return this.createEl('div', opts);
+  }
+
+  createSpan(opts?: string | { text?: string; cls?: string }): MockEl {
+    return this.createEl('span', opts);
+  }
+
+  addEventListener(event: string, fn: (ev?: any) => any): void {
+    const list = this.listeners.get(event) ?? [];
+    list.push(fn);
+    this.listeners.set(event, list);
+  }
+
+  click(): void {
+    for (const fn of this.listeners.get('click') ?? []) {
+      fn({ stopPropagation: () => {} });
+    }
+  }
+
+  getAllText(): string {
+    return [this.textContent, ...this.children.map((c) => c.getAllText())].filter(Boolean).join('');
+  }
+
+  findButtons(): MockEl[] {
+    const result: MockEl[] = [];
+    if (this.tag === 'button') result.push(this);
+    for (const child of this.children) result.push(...child.findButtons());
+    return result;
+  }
+}
+
+if (typeof (globalThis as any).createFragment === 'undefined') {
+  (globalThis as any).createFragment = (cb?: (frag: any) => void) => {
+    const frag = new MockEl('#fragment');
+    if (cb) cb(frag);
+    return frag;
+  };
+}
+
+class MockModal {
+  static lastOpened: MockModal | null = null;
+  app: any;
+  title = '';
+  contentEl = new MockEl('div');
+  closed = false;
+
+  constructor(app: any) {
+    this.app = app;
+  }
+
+  setTitle(title: string): this {
+    this.title = title;
+    return this;
+  }
+
+  open(): void {
+    MockModal.lastOpened = this;
+    this.onOpen();
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.onClose();
+  }
+
+  onOpen(): void {}
+  onClose(): void {}
 }
 
 class MockFuzzySuggestModal<T> {
@@ -126,6 +234,7 @@ plugin({
         TFolder: MockTFolder,
         App: class {},
         Notice: MockNotice,
+        Modal: MockModal,
         FuzzySuggestModal: MockFuzzySuggestModal,
         Setting: class {},
         PluginSettingTab: class {},

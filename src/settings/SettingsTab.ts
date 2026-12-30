@@ -1,7 +1,8 @@
-import { App, PluginSettingTab, Setting, AbstractInputSuggest, TFile, ToggleComponent, Platform, Modal, getIcon } from 'obsidian';
+import { App, PluginSettingTab, Setting, AbstractInputSuggest, TFile, TextComponent, ToggleComponent, Platform, Modal, getIcon } from 'obsidian';
 import type DailyNotesNGPlugin from '../main';
 import { ALL_PERIODICITIES, PERIODICITY_LABELS } from '../periodic/periodicity';
 import type { Periodicity } from '../periodic/periodicity';
+import { acceptWeeklyFormatUpgrade, needsWeeklyFormatOffer } from '../periodic/legacyWeekly';
 import type { JournalDefinition, JournalScope } from './types';
 
 /**
@@ -196,7 +197,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
   private renderJournalCard(containerEl: HTMLElement, journal: JournalDefinition): void {
     const card = containerEl.createDiv('dnng-journal-card');
-    let collapsed = true;
+    let collapsed = !needsWeeklyFormatOffer(journal);
 
     // ── Header (always visible) ──────────────────
     const header = card.createDiv('dnng-journal-card-header');
@@ -269,6 +270,32 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     const initialIcon = getIcon(journal.icon || 'calendar');
     if (initialIcon) iconPreview.appendChild(initialIcon);
 
+    let formatInput: TextComponent | null = null;
+    let weeklyOfferEl: HTMLElement | null = null;
+    const refreshWeeklyOffer = () => {
+      if (!weeklyOfferEl) return;
+      weeklyOfferEl.empty();
+      if (!needsWeeklyFormatOffer(journal)) return;
+      new Setting(weeklyOfferEl)
+        .setName('Update weekly filename format')
+        .setDesc(createFragment((frag) => {
+          frag.appendText('The older format ');
+          frag.createEl('code').appendText('gggg-[W]WW');
+          frag.appendText(' can put a weekly note in the wrong year in late December or early January. Switching to ');
+          frag.createEl('code').appendText('GGGG-[W]WW');
+          frag.appendText(' fixes new notes while keeping older notes findable. No existing files will be renamed or moved.');
+        }))
+        .addButton((btn) =>
+          btn.setButtonText('Use corrected format').setCta().onClick(async () => {
+            if (!acceptWeeklyFormatUpgrade(journal)) return;
+            formatInput?.setValue(journal.format);
+            await this.plugin.saveSettings();
+            this.updateFileTreePreview(previewEl, journal);
+            refreshWeeklyOffer();
+          })
+        );
+    };
+
     // Periodicity
     new Setting(content)
       .setName('Periodicity')
@@ -280,6 +307,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
         dd.setValue(journal.periodicity).onChange(async (value) => {
           journal.periodicity = value as Periodicity;
           await this.plugin.saveSettings();
+          refreshWeeklyOffer();
         });
       });
 
@@ -308,13 +336,18 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
         frag.createEl('code').appendText('YYYY-MM');
         frag.appendText(' (monthly).');
       }))
-      .addText((text) =>
+      .addText((text) => {
+        formatInput = text;
         text.setValue(journal.format).onChange(async (value) => {
           journal.format = value;
           await this.plugin.saveSettings();
           this.updateFileTreePreview(previewEl, journal);
-        })
-      );
+          refreshWeeklyOffer();
+        });
+      });
+
+    weeklyOfferEl = content.createDiv('dnng-weekly-format-offer');
+    refreshWeeklyOffer();
 
     // Template (with autocomplete)
     new Setting(content)

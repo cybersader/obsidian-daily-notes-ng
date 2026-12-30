@@ -126,6 +126,7 @@ export const DEFAULT_SETTINGS: DailyNotesNGSettings = {
     consoleOutput: true,
     categories: {},
   },
+  weeklyFormatNoticeDismissed: false,
 };
 
 /**
