@@ -238,6 +238,9 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     });
     updateCollapse();
 
+    // Weekly format offer goes first so it is visible without scrolling
+    const weeklyOfferEl = content.createDiv('dnng-weekly-format-offer');
+
     // Name
     new Setting(content)
       .setName('Name')
@@ -271,9 +274,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     if (initialIcon) iconPreview.appendChild(initialIcon);
 
     let formatInput: TextComponent | null = null;
-    let weeklyOfferEl: HTMLElement | null = null;
     const refreshWeeklyOffer = () => {
-      if (!weeklyOfferEl) return;
       weeklyOfferEl.empty();
       if (!needsWeeklyFormatOffer(journal)) return;
       new Setting(weeklyOfferEl)
@@ -295,6 +296,8 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
           })
         );
     };
+
+    refreshWeeklyOffer();
 
     // Periodicity
     new Setting(content)
@@ -345,9 +348,6 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
           refreshWeeklyOffer();
         });
       });
-
-    weeklyOfferEl = content.createDiv('dnng-weekly-format-offer');
-    refreshWeeklyOffer();
 
     // Template (with autocomplete)
     new Setting(content)

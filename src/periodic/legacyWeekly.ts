@@ -111,17 +111,17 @@ class WeeklyNoteChoiceModal extends Modal {
 
   onOpen(): void {
     const { contentEl, req } = this;
-    this.setTitle('Choose which week this note belongs to');
+    this.setTitle('Which week is this note for?');
     contentEl.empty();
     contentEl.createEl('p', {
       text:
-        `Because this journal previously used the older weekly filename format, ${req.file.name} ` +
-        `could belong to either of these weeks. Your choice is saved in plugin settings and will not rename or edit the file.`,
+        `The older weekly name format could give two different weeks the same name, so ${req.file.name} ` +
+        `could be for either of these. Your answer is remembered, and the note is not renamed or changed.`,
     });
     const actions = contentEl.createDiv('modal-button-container');
-    actions.createEl('button', { text: `This week (${req.requestedLabel})`, cls: 'mod-cta' })
+    actions.createEl('button', { text: req.requestedLabel, cls: 'mod-cta' })
       .addEventListener('click', () => this.finish(req.requestedWeek));
-    actions.createEl('button', { text: `Other week (${req.otherLabel})` })
+    actions.createEl('button', { text: req.otherLabel })
       .addEventListener('click', () => this.finish(req.otherWeek));
     actions.createEl('button', { text: 'Cancel' })
       .addEventListener('click', () => this.finish(null));

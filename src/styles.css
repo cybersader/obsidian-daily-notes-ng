@@ -234,3 +234,10 @@
   width: 20px;
   height: 20px;
 }
+
+/* Buttons inside a notice */
+.dnng-notice-actions {
+  display: flex;
+  gap: var(--size-4-2);
+  margin-top: var(--size-4-2);
+}

@@ -831,15 +831,15 @@ describe('weekly format upgrade offer and legacy note handling', () => {
       await Promise.resolve();
       const modal = (Modal as any).lastOpened;
       expect(modal).not.toBeNull();
-      expect(modal.title).toBe('Choose which week this note belongs to');
+      expect(modal.title).toBe('Which week is this note for?');
       const bodyText = modal.contentEl.getAllText();
       expect(bodyText).toContain('2022-W52.md');
       expect(bodyText).not.toContain('\u00B7');
 
       const buttons = modal.contentEl.findButtons();
       expect(buttons.map((b: any) => b.textContent)).toEqual([
-        'This week (Dec 27, 2021 to Jan 2, 2022)',
-        'Other week (Dec 26, 2022 to Jan 1, 2023)',
+        'Dec 27, 2021 to Jan 2, 2022',
+        'Dec 26, 2022 to Jan 1, 2023',
         'Cancel',
       ]);
 
