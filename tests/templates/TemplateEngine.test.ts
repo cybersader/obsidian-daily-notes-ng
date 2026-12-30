@@ -158,4 +158,55 @@ describe('TemplaterBridge', () => {
       warnSpy.mockRestore();
     }
   });
+
+  test('detects Templater 2.x trigger_on_file_creation stored in vault localStorage', () => {
+    const enabledVault = new FakeVault({
+      templaterPlugin: { settings: { data_version: 2, trigger_on_file_creation_mode: 'none' } },
+      localStorage: { 'templater-local-settings': { trigger_on_file_creation: true } },
+    });
+    const enabledBridge = new TemplaterBridge(enabledVault.createApp());
+    expect(enabledBridge.isInstalled()).toBe(true);
+    expect(enabledBridge.isAvailable()).toBe(true);
+
+    const disabledVault = new FakeVault({
+      templaterPlugin: { settings: { data_version: 2, trigger_on_file_creation_mode: 'none' } },
+      localStorage: { 'templater-local-settings': { trigger_on_file_creation: false } },
+    });
+    const disabledBridge = new TemplaterBridge(disabledVault.createApp());
+    expect(disabledBridge.isInstalled()).toBe(true);
+    expect(disabledBridge.isAvailable()).toBe(false);
+  });
+
+  test('jumpToCursor invokes Templater editor_handler with auto-jump flag and catches errors', async () => {
+    const jumpMock = jest.fn().mockResolvedValue(undefined);
+    const vault = new FakeVault({
+      templaterPlugin: {
+        settings: { data_version: 2 },
+        editor_handler: { jump_to_next_cursor_location: jumpMock },
+      },
+      localStorage: { 'templater-local-settings': { trigger_on_file_creation: true } },
+    });
+    const bridge = new TemplaterBridge(vault.createApp());
+    const file = new TFile('Journal/Daily/2026-03-24.md');
+
+    await bridge.jumpToCursor(file);
+    expect(jumpMock).toHaveBeenCalledTimes(1);
+    expect(jumpMock).toHaveBeenCalledWith(file, true);
+
+    const failingJump = jest.fn().mockRejectedValue(new Error('cursor fail'));
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const failVault = new FakeVault({
+        templaterPlugin: {
+          settings: { data_version: 2 },
+          editor_handler: { jump_to_next_cursor_location: failingJump },
+        },
+      });
+      const failBridge = new TemplaterBridge(failVault.createApp());
+      await expect(failBridge.jumpToCursor(file)).resolves.toBeUndefined();
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });

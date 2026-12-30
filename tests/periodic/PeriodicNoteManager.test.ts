@@ -420,6 +420,62 @@ describe('PeriodicNoteManager', () => {
     expect(overwriteMock).toHaveBeenCalledWith(file);
   });
 
+  test('delegates to Templater 2.x (localStorage trigger) and jumps to cursor after opening the file', async () => {
+    const order: string[] = [];
+    const overwriteMock = jest.fn(async () => {
+      order.push('overwrite');
+    });
+    const jumpMock = jest.fn(async () => {});
+
+    const { vault, app, manager } = createHarness(
+      {
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        templates: { useTemplater: true },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      },
+      {
+        templaterPlugin: {
+          settings: { data_version: 2, trigger_on_file_creation_mode: 'folder', only_trigger_for_matching_files: true },
+          templater: { overwrite_file_commands: overwriteMock },
+          editor_handler: {
+            jump_to_next_cursor_location: async (target: any, autoJump: boolean) => {
+              order.push(`jump:${target.path}:${autoJump}:active=${app.workspace.getActiveFile()?.path ?? 'none'}`);
+              await jumpMock(target, autoJump);
+            },
+          },
+        },
+        localStorage: {
+          'templater-local-settings': { trigger_on_file_creation: true },
+        },
+      }
+    );
+
+    const origGetLeaf = app.workspace.getLeaf.bind(app.workspace);
+    app.workspace.getLeaf = (newLeaf: any) => {
+      const leaf = origGetLeaf(newLeaf);
+      const origOpen = leaf.openFile.bind(leaf);
+      return {
+        async openFile(file: any) {
+          await origOpen(file);
+          order.push(`open:${file.path}`);
+        },
+      };
+    };
+
+    vault.seedFile('Templates/TP2.md', '# <% tp.file.title %>\n<% tp.file.cursor() %>');
+    const journal = makeJournal({ templatePath: 'Templates/TP2.md' });
+    const file = await manager.openPeriodicNote(moment('2026-03-24', 'YYYY-MM-DD', true), journal);
+
+    expect(file).not.toBeNull();
+    expect(overwriteMock).toHaveBeenCalledTimes(1);
+    expect(jumpMock).toHaveBeenCalledTimes(1);
+    expect(order).toEqual([
+      'overwrite',
+      'open:Journal/Daily/2026-03-24.md',
+      'jump:Journal/Daily/2026-03-24.md:true:active=Journal/Daily/2026-03-24.md',
+    ]);
+  });
+
   test('getExistingNote and getAllNotes find flat and folder-note files accurately', () => {
     const { vault, manager } = createHarness({
       folderNotes: { enabled: true, autoGenerateBaseMoc: false, baseMocTemplate: '' },
