@@ -17,6 +17,7 @@
 
 ### Fixed
 - Natural language date suggestions no longer trigger inside email addresses and no longer offer completions that would replace surrounding non-date text
+- Relative month, quarter, and year phrases such as `@last month`, `@next quarter`, and `@next year` now clamp to the last day of the target month instead of overflowing into the next month on month-end dates and leap days
 - Opening the same periodic note twice at the same time no longer races or attempts to create duplicate files or folders
 - Built-in template variables now ignore JavaScript prototype property names such as `{{constructor}}` instead of substituting function code
 - Older `gggg-[W]WW` weekly filenames are now parsed with the right week-year instead of resolving to the current year, and remembered weekly disambiguation choices are preserved after Obsidian Sync reloads settings

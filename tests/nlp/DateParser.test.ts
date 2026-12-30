@@ -64,7 +64,6 @@ describe('DateParser', () => {
 
   test('parses "last month" on the 31st when the previous month also has 31 days', () => {
     // Jan 31 -> Dec 31 of the previous year; Aug 31 -> Jul 31
-    // (Note: March 31 and May 31 overflow in upstream chrono-node — reported separately)
     const jan31 = new Date(2026, 0, 31, 12, 0, 0);
     expect(ymd(parser.parse('last month', jan31)!.date)).toBe('2025-12-31');
 

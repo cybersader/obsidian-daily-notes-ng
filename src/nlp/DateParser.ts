@@ -1,4 +1,5 @@
 import * as chrono from 'chrono-node';
+import { createChronoParser } from './chronoConfig';
 
 /**
  * Natural language date parser using chrono-node.
@@ -8,8 +9,7 @@ export class DateParser {
   private parser: chrono.Chrono;
 
   constructor() {
-    this.parser = chrono.casual.clone();
-    // TODO: Add custom refiners/parsers if needed
+    this.parser = createChronoParser();
   }
 
   /**
