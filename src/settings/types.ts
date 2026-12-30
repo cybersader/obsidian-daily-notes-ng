@@ -75,6 +75,7 @@ export interface DailyNotesNGSettings {
     showWeekNumbers: boolean;
     weekStart: 0 | 1 | 6;
     dotIndicators: boolean;
+    confirmBeforeCreate: boolean;
   };
   templates: {
     useTemplater: boolean;

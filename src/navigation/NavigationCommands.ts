@@ -12,6 +12,16 @@ export class NavigationCommands {
   constructor(private plugin: DailyNotesNGPlugin) {}
 
   registerCommands(): void {
+    // Open calendar sidebar
+    this.plugin.addCommand({
+      id: 'open-calendar',
+      name: 'Open calendar',
+      icon: 'calendar',
+      callback: () => {
+        void this.plugin.activateCalendarView();
+      },
+    });
+
     // Open today's daily note
     this.plugin.addCommand({
       id: 'open-today',
@@ -59,33 +69,7 @@ export class NavigationCommands {
     const journals = this.plugin.journalResolver.getJournalsForPeriodicity(periodicity);
 
     if (journals.length === 0) {
-      const allJournals = this.plugin.settings.journals;
-      const allForPeriodicity = allJournals.filter(j => j.periodicity === periodicity);
-      const enabledForPeriodicity = allForPeriodicity.filter(j => j.enabled);
-
-      let message: string;
-      if (allForPeriodicity.length === 0) {
-        message = `No ${periodicity} journals defined. Create one in Settings > Journals.`;
-      } else if (enabledForPeriodicity.length === 0) {
-        message = `All ${periodicity} journals are disabled. Enable one in Settings > Journals.`;
-      } else if (!this.plugin.settings.identity.enabled) {
-        message = `No ${periodicity} journals available. Your journals may require the identity system — enable it in Settings > Identity.`;
-      } else if (!this.plugin.userRegistry.getCurrentUser()) {
-        message = `No ${periodicity} journals available for this device. Register this device to a person in Settings > Identity.`;
-      } else {
-        const currentUser = this.plugin.userRegistry.getCurrentUser();
-        const personName = currentUser?.replace(/\.md$/, '').split('/').pop() ?? 'unknown';
-        message = `No ${periodicity} journals available for ${personName} on this device. Check journal scopes in Settings > Journals.`;
-      }
-
-      new Notice(message, 8000);
-      await this.plugin.debug.warn('NavigationCommands', message, {
-        allJournals: allJournals.length,
-        forPeriodicity: allForPeriodicity.length,
-        enabledForPeriodicity: enabledForPeriodicity.length,
-        identityEnabled: this.plugin.settings.identity.enabled,
-        currentUser: this.plugin.userRegistry.getCurrentUser(),
-      });
+      showNoJournalsNotice(this.plugin, periodicity);
       return;
     }
 
@@ -136,7 +120,44 @@ export class NavigationCommands {
   }
 }
 
-class JournalPickerModal extends FuzzySuggestModal<JournalDefinition> {
+/**
+ * Show an explanatory notice when no enabled/accessible journal matches a periodicity.
+ */
+export function showNoJournalsNotice(
+  plugin: DailyNotesNGPlugin,
+  periodicity: Periodicity
+): string {
+  const allJournals = plugin.settings.journals;
+  const allForPeriodicity = allJournals.filter(j => j.periodicity === periodicity);
+  const enabledForPeriodicity = allForPeriodicity.filter(j => j.enabled);
+
+  let message: string;
+  if (allForPeriodicity.length === 0) {
+    message = `No ${periodicity} journals defined. Create one in Settings > Journals.`;
+  } else if (enabledForPeriodicity.length === 0) {
+    message = `All ${periodicity} journals are disabled. Enable one in Settings > Journals.`;
+  } else if (!plugin.settings.identity.enabled) {
+    message = `No ${periodicity} journals available. Your journals may require the identity system — enable it in Settings > Identity.`;
+  } else if (!plugin.userRegistry.getCurrentUser()) {
+    message = `No ${periodicity} journals available for this device. Register this device to a person in Settings > Identity.`;
+  } else {
+    const currentUser = plugin.userRegistry.getCurrentUser();
+    const personName = currentUser?.replace(/\.md$/, '').split('/').pop() ?? 'unknown';
+    message = `No ${periodicity} journals available for ${personName} on this device. Check journal scopes in Settings > Journals.`;
+  }
+
+  new Notice(message, 8000);
+  void plugin.debug.warn('NavigationCommands', message, {
+    allJournals: allJournals.length,
+    forPeriodicity: allForPeriodicity.length,
+    enabledForPeriodicity: enabledForPeriodicity.length,
+    identityEnabled: plugin.settings.identity.enabled,
+    currentUser: plugin.userRegistry.getCurrentUser(),
+  });
+  return message;
+}
+
+export class JournalPickerModal extends FuzzySuggestModal<JournalDefinition> {
   private journals: JournalDefinition[];
   private onSelectJournal: (journal: JournalDefinition) => void;
 

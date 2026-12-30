@@ -15,6 +15,11 @@ function resolve<T>(journalValue: T | undefined, globalValue: T): T {
   return journalValue !== undefined ? journalValue : globalValue;
 }
 
+export interface OpenPeriodicNoteOptions {
+  /** Open the note in a new tab instead of the active tab. Defaults to false. */
+  newLeaf?: boolean;
+}
+
 /**
  * Core manager for creating, opening, and navigating periodic notes.
  * All behavior settings are resolved per-journal: journal override ?? global default.
@@ -35,7 +40,11 @@ export class PeriodicNoteManager {
     private debug: DebugLog
   ) {}
 
-  async openPeriodicNote(date: moment.Moment, journal: JournalDefinition): Promise<TFile | null> {
+  async openPeriodicNote(
+    date: moment.Moment,
+    journal: JournalDefinition,
+    options?: OpenPeriodicNoteOptions
+  ): Promise<TFile | null> {
     if (!journal.enabled) {
       await this.debug.warn('PeriodicNoteManager', `Journal "${journal.name}" is disabled, skipping`);
       return null;
@@ -52,7 +61,8 @@ export class PeriodicNoteManager {
       return pending;
     }
 
-    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path);
+    const newLeaf = options?.newLeaf ?? false;
+    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path, newLeaf);
     this.inFlightOpens.set(path, task);
     try {
       return await task;
@@ -67,7 +77,8 @@ export class PeriodicNoteManager {
     folder: string,
     filename: string,
     useFolderNotes: boolean,
-    path: string
+    path: string,
+    newLeaf: boolean
   ): Promise<TFile | null> {
     await this.debug.log('PeriodicNoteManager', 'openPeriodicNote called', {
       journal: journal.name,
@@ -85,7 +96,7 @@ export class PeriodicNoteManager {
     if (existing) {
       await this.debug.log('PeriodicNoteManager', 'Found existing note', { path: existing.path });
       await this.ensureBaseMoc(folder, journal);
-      await this.openFile(existing);
+      await this.openFile(existing, newLeaf);
       return existing;
     }
 
@@ -159,7 +170,7 @@ export class PeriodicNoteManager {
       await this.templaterBridge.processFile(newFile);
     }
 
-    await this.openFile(newFile);
+    await this.openFile(newFile, newLeaf);
     return newFile;
   }
 
@@ -301,8 +312,8 @@ export class PeriodicNoteManager {
     }
   }
 
-  private async openFile(file: TFile): Promise<void> {
-    const leaf = this.app.workspace.getLeaf(false);
+  private async openFile(file: TFile, newLeaf = false): Promise<void> {
+    const leaf = this.app.workspace.getLeaf(newLeaf ? 'tab' : false);
     await leaf.openFile(file);
   }
 }
