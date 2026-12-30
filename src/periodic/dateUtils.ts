@@ -1,5 +1,6 @@
 import { moment, normalizePath } from 'obsidian';
 import type { Periodicity } from './periodicity';
+import { NEW_WEEKLY_FORMAT, resolveSafeLegacyWeeklyDate } from './legacyWeekly';
 
 /**
  * Get the current date as a Moment object.
@@ -31,7 +32,8 @@ export function parseDate(filename: string, format: string): moment.Moment | nul
 export function parseNotePath(
   filePath: string,
   folder: string,
-  format: string
+  format: string,
+  allowSafeLegacyWeekly = true
 ): moment.Moment | null {
   const normalizedFile = normalizePath(filePath);
   if (!normalizedFile.endsWith('.md')) return null;
@@ -45,12 +47,12 @@ export function parseNotePath(
     relative = normalizedFile.slice(0, -3);
   }
 
-  const direct = parseStrictRoundTrip(relative, format);
+  const direct = parseStrictRoundTrip(relative, format, allowSafeLegacyWeekly);
   if (direct) return direct;
 
   const parts = relative.split('/');
   if (parts.length >= 2 && parts[parts.length - 1] === parts[parts.length - 2]) {
-    return parseStrictRoundTrip(parts.slice(0, -1).join('/'), format);
+    return parseStrictRoundTrip(parts.slice(0, -1).join('/'), format, allowSafeLegacyWeekly);
   }
 
   return null;
@@ -68,10 +70,10 @@ function readableWeekFormat(format: string): string {
   return format.replace(/\[[^\]]*\]|gggg/g, (part) => (part === 'gggg' ? 'GGGG' : part));
 }
 
-function parseStrictRoundTrip(candidate: string, format: string): moment.Moment | null {
+function parseStrictRoundTrip(candidate: string, format: string, allowSafeLegacyWeekly: boolean): moment.Moment | null {
   const parsed = parseDate(candidate, readableWeekFormat(format));
-  if (!parsed) return null;
-  return normalizePath(parsed.format(format)) === candidate ? parsed : null;
+  if (parsed) return normalizePath(parsed.format(format)) === candidate ? parsed : null;
+  return allowSafeLegacyWeekly && format === NEW_WEEKLY_FORMAT ? resolveSafeLegacyWeeklyDate(candidate) : null;
 }
 
 /**

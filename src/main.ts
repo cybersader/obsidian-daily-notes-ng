@@ -3,6 +3,7 @@ import type { DailyNotesNGSettings } from './settings/types';
 import { DEFAULT_SETTINGS, migratePeriodicToJournals } from './constants';
 import { DailyNotesNGSettingsTab } from './settings/SettingsTab';
 import { PeriodicNoteManager } from './periodic/PeriodicNoteManager';
+import { showWeeklyFormatOfferNotice } from './periodic/legacyWeekly';
 import { CalendarView, CALENDAR_VIEW_TYPE } from './calendar/CalendarView';
 import { NavigationCommands } from './navigation/NavigationCommands';
 import { TodoRollover } from './rollover/TodoRollover';
@@ -64,7 +65,8 @@ export default class DailyNotesNGPlugin extends Plugin {
     this.periodicManager = new PeriodicNoteManager(
       this.app, this.settings, this.journalResolver,
       this.userRegistry, this.noteUuidService,
-      this.templateEngine, this.templaterBridge, this.debug
+      this.templateEngine, this.templaterBridge, this.debug,
+      { saveSettings: () => this.saveSettings() }
     );
     this.todoRollover = new TodoRollover(this.app, this.settings, this.debug);
     this.frontmatterTracker = new FrontmatterDateTracker(this.app, this.settings, this.debug);
@@ -91,6 +93,13 @@ export default class DailyNotesNGPlugin extends Plugin {
 
     // Settings tab
     this.addSettingTab(new DailyNotesNGSettingsTab(this.app, this));
+
+    // One-time dismissible notice if any weekly journal still uses the old gggg-[W]WW default
+    showWeeklyFormatOfferNotice(this.settings, () => this.saveSettings(), () => {
+      const setting = (this.app as any).setting;
+      setting?.open?.();
+      setting?.openTabById?.(this.manifest.id);
+    });
 
     // Ribbon icon — open today's note (primary action)
     this.addRibbonIcon('calendar-check', 'Daily Notes NG: Open today', () => {
