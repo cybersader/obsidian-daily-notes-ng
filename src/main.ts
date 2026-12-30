@@ -36,6 +36,8 @@ export default class DailyNotesNGPlugin extends Plugin {
   templateEngine!: TemplateEngine;
   templaterBridge!: TemplaterBridge;
   debug!: DebugLog;
+  private settingsListeners = new Set<() => void>();
+  private calendarActivationPromise: Promise<void> | null = null;
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -162,22 +164,55 @@ export default class DailyNotesNGPlugin extends Plugin {
       this.app, this.settings, this.userRegistry,
       this.personNoteService, this.groupRegistry, this.debug
     );
+    this.templateEngine = new TemplateEngine(this.app, this.settings);
+    this.periodicManager = new PeriodicNoteManager(
+      this.app, this.settings, this.journalResolver,
+      this.userRegistry, this.noteUuidService,
+      this.templateEngine, this.templaterBridge, this.debug
+    );
+    this.notifySettingsChanged();
     await this.debug.log('Plugin', 'Settings reloaded after sync', {
       journals: this.settings.journals.length,
       journalNames: this.settings.journals.map(j => j.name),
     });
   }
 
-  async activateCalendarView(): Promise<void> {
-    const existing = this.app.workspace.getLeavesOfType(CALENDAR_VIEW_TYPE);
-    if (existing.length > 0) {
-      this.app.workspace.revealLeaf(existing[0]);
-      return;
+  onSettingsChanged(listener: () => void): () => void {
+    this.settingsListeners.add(listener);
+    return () => {
+      this.settingsListeners.delete(listener);
+    };
+  }
+
+  private notifySettingsChanged(): void {
+    for (const listener of this.settingsListeners) {
+      listener();
     }
-    const leaf = this.app.workspace.getRightLeaf(false);
-    if (leaf) {
-      await leaf.setViewState({ type: CALENDAR_VIEW_TYPE, active: true });
-      this.app.workspace.revealLeaf(leaf);
+  }
+
+  async activateCalendarView(): Promise<void> {
+    if (this.calendarActivationPromise) {
+      return this.calendarActivationPromise;
+    }
+
+    const task = (async () => {
+      const existing = this.app.workspace.getLeavesOfType(CALENDAR_VIEW_TYPE);
+      if (existing.length > 0) {
+        this.app.workspace.revealLeaf(existing[0]);
+        return;
+      }
+      const leaf = this.app.workspace.getRightLeaf(false);
+      if (leaf) {
+        await leaf.setViewState({ type: CALENDAR_VIEW_TYPE, active: true });
+        this.app.workspace.revealLeaf(leaf);
+      }
+    })();
+
+    this.calendarActivationPromise = task;
+    try {
+      await task;
+    } finally {
+      this.calendarActivationPromise = null;
     }
   }
 
@@ -208,5 +243,6 @@ export default class DailyNotesNGPlugin extends Plugin {
 
   async saveSettings(): Promise<void> {
     await this.saveData(this.settings);
+    this.notifySettingsChanged();
   }
 }

@@ -21,18 +21,25 @@ if (typeof globalThis.localStorage === 'undefined') {
   };
 }
 
-class MockTFile {
+class MockTAbstractFile {
   path: string;
   name: string;
-  basename: string;
-  extension: string;
   parent: MockTFolder | null = null;
-  stat = { ctime: 0, mtime: 0, size: 0 };
 
   constructor(path = '') {
     this.path = path;
-    const filename = path.split('/').pop() ?? '';
-    this.name = filename;
+    this.name = path.split('/').pop() ?? '';
+  }
+}
+
+class MockTFile extends MockTAbstractFile {
+  basename: string;
+  extension: string;
+  stat = { ctime: 0, mtime: 0, size: 0 };
+
+  constructor(path = '') {
+    super(path);
+    const filename = this.name;
     const dotIdx = filename.lastIndexOf('.');
     if (dotIdx > 0) {
       this.basename = filename.slice(0, dotIdx);
@@ -44,15 +51,11 @@ class MockTFile {
   }
 }
 
-class MockTFolder {
-  path: string;
-  name: string;
+class MockTFolder extends MockTAbstractFile {
   children: (MockTFile | MockTFolder)[] = [];
-  parent: MockTFolder | null = null;
 
   constructor(path = '') {
-    this.path = path;
-    this.name = path.split('/').pop() ?? '';
+    super(path);
   }
 
   isRoot(): boolean {
@@ -210,6 +213,61 @@ class MockFuzzySuggestModal<T> {
   onChooseItem(_item: T, _evt?: MouseEvent | KeyboardEvent): void {}
 }
 
+class MockModal {
+  static lastOpened: MockModal | null = null;
+  static openCount = 0;
+  app: any;
+  titleEl: any;
+  contentEl: any;
+  isOpen = false;
+
+  constructor(app: any) {
+    this.app = app;
+    if (typeof document !== 'undefined') {
+      this.titleEl = document.createElement('div');
+      this.contentEl = document.createElement('div');
+    } else {
+      this.titleEl = { setText: () => {} };
+      this.contentEl = { empty: () => {} };
+    }
+  }
+
+  open(): void {
+    this.isOpen = true;
+    MockModal.lastOpened = this;
+    MockModal.openCount += 1;
+    this.onOpen();
+  }
+
+  close(): void {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.onClose();
+  }
+
+  onOpen(): void {}
+  onClose(): void {}
+}
+
+class MockItemView {
+  app: any;
+  leaf: any;
+  containerEl: any;
+
+  constructor(leaf: any) {
+    this.leaf = leaf;
+    this.app = leaf?.app;
+    if (typeof document !== 'undefined') {
+      const container = document.createElement('div');
+      container.appendChild(document.createElement('div'));
+      container.appendChild(document.createElement('div'));
+      this.containerEl = container;
+    } else {
+      this.containerEl = { children: [{}, {}] };
+    }
+  }
+}
+
 class MockEditorSuggest {
   app: any;
   context: any = null;
@@ -230,6 +288,7 @@ plugin({
     build.module('obsidian', () => ({
       exports: {
         Plugin: class {},
+        TAbstractFile: MockTAbstractFile,
         TFile: MockTFile,
         TFolder: MockTFolder,
         App: class {},
@@ -238,10 +297,19 @@ plugin({
         FuzzySuggestModal: MockFuzzySuggestModal,
         Setting: class {},
         PluginSettingTab: class {},
-        ItemView: class {},
+        AbstractInputSuggest: class {},
+        ToggleComponent: class {},
+        Platform: { isMobile: false, isDesktop: true },
+        getIcon: () => null,
+        ItemView: MockItemView,
         WorkspaceLeaf: class {},
         EditorSuggest: MockEditorSuggest,
         MarkdownPostProcessorContext: class {},
+        setIcon: (el: any, iconId: string) => {
+          if (el && el.setAttribute) {
+            el.setAttribute('data-icon', iconId);
+          }
+        },
         normalizePath,
         moment,
       },

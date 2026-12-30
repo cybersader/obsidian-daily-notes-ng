@@ -72,6 +72,7 @@ export const DEFAULT_SETTINGS: DailyNotesNGSettings = {
     showWeekNumbers: true,
     weekStart: 1,
     dotIndicators: true,
+    confirmBeforeCreate: true,
   },
   templates: {
     useTemplater: true,

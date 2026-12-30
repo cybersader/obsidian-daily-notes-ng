@@ -584,6 +584,19 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName('Week start')
+      .setDesc('First day of the week in the calendar')
+      .addDropdown((dd) => {
+        dd.addOption('0', 'Sunday');
+        dd.addOption('1', 'Monday');
+        dd.addOption('6', 'Saturday');
+        dd.setValue(String(this.plugin.settings.calendar.weekStart)).onChange(async (value) => {
+          this.plugin.settings.calendar.weekStart = Number(value) as 0 | 1 | 6;
+          await this.plugin.saveSettings();
+        });
+      });
+
+    new Setting(containerEl)
       .setName('Show week numbers')
       .setDesc('Display ISO week numbers along the left edge of the calendar')
       .addToggle((toggle) =>
@@ -595,10 +608,20 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Dot indicators')
-      .setDesc('Show dots for days with existing notes')
+      .setDesc('Show dots when a note exists')
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.calendar.dotIndicators).onChange(async (value) => {
           this.plugin.settings.calendar.dotIndicators = value;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName('Confirm before creating')
+      .setDesc('Ask before creating a new note from the calendar')
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.calendar.confirmBeforeCreate).onChange(async (value) => {
+          this.plugin.settings.calendar.confirmBeforeCreate = value;
           await this.plugin.saveSettings();
         })
       );

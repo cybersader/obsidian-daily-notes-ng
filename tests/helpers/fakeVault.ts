@@ -17,10 +17,16 @@ export interface FakeVaultOptions {
  * - File contents are stored in memory so tests can assert exact contents
  *   and detect silent overwrites, duplicates, or wrong paths.
  */
+interface VaultEventRef {
+  event: string;
+  callback: (...args: any[]) => void;
+}
+
 export class FakeVault {
   readonly files = new Map<string, { file: TFile; content: string }>();
   readonly folders = new Map<string, TFolder>();
   readonly openedFiles: TFile[] = [];
+  readonly openedLeaves: { file: TFile; newLeaf: boolean | 'tab' | 'split' | 'window' }[] = [];
   createCalls: { path: string; content: string }[] = [];
   modifyCalls: { path: string; content: string }[] = [];
   createFolderCalls: string[] = [];
@@ -29,6 +35,7 @@ export class FakeVault {
   private createDelayMs: number;
   private createFolderDelayMs: number;
   private templaterPlugin: any;
+  private vaultListeners = new Set<VaultEventRef>();
 
   constructor(options: FakeVaultOptions = {}) {
     this.createDelayMs = options.createDelayMs ?? 0;
@@ -106,6 +113,48 @@ export class FakeVault {
     return Array.from(this.folders.keys()).filter(Boolean).sort();
   }
 
+  get activeListenerCount(): number {
+    return this.vaultListeners.size;
+  }
+
+  triggerVaultEvent(event: string, ...args: any[]): void {
+    for (const ref of Array.from(this.vaultListeners)) {
+      if (ref.event === event) {
+        ref.callback(...args);
+      }
+    }
+  }
+
+  /** Rename a seeded/created file and emit the vault 'rename' event. */
+  renameFile(oldRawPath: string, newRawPath: string): TFile {
+    const oldPath = normalizePath(oldRawPath);
+    const newPath = normalizePath(newRawPath);
+    const entry = this.files.get(oldPath);
+    if (!entry) throw new Error(`File not found for rename: ${oldPath}`);
+    if (this.files.has(newPath)) throw new Error(`Target already exists: ${newPath}`);
+
+    const { file, content } = entry;
+    if (file.parent) {
+      file.parent.children = file.parent.children.filter((c) => c !== file);
+    }
+    this.files.delete(oldPath);
+
+    const newParentPath = newPath.includes('/') ? newPath.slice(0, newPath.lastIndexOf('/')) : '';
+    const newParent = this.seedFolder(newParentPath);
+
+    const updated = new TFile(newPath);
+    file.path = updated.path;
+    file.name = updated.name;
+    file.basename = updated.basename;
+    file.extension = updated.extension;
+    file.parent = newParent;
+    newParent.children.push(file);
+    this.files.set(newPath, { file, content });
+
+    this.triggerVaultEvent('rename', file, oldPath);
+    return file;
+  }
+
   /** Build a fake Obsidian App wired to this in-memory vault. */
   createApp(): any {
     const self = this;
@@ -149,6 +198,7 @@ export class FakeVault {
           file.parent = parent;
           parent.children.push(file);
           self.files.set(path, { file, content });
+          self.triggerVaultEvent('create', file);
           return file;
         },
 
@@ -192,6 +242,17 @@ export class FakeVault {
             entry.file.parent.children = entry.file.parent.children.filter((c) => c !== entry.file);
           }
           self.files.delete(path);
+          self.triggerVaultEvent('delete', entry.file);
+        },
+
+        on(event: string, callback: (...args: any[]) => void): VaultEventRef {
+          const ref: VaultEventRef = { event, callback };
+          self.vaultListeners.add(ref);
+          return ref;
+        },
+
+        offref(ref: VaultEventRef): void {
+          self.vaultListeners.delete(ref);
         },
       },
 
@@ -208,10 +269,12 @@ export class FakeVault {
       },
 
       workspace: {
-        getLeaf(_newLeaf?: boolean) {
+        layoutReady: true,
+        getLeaf(newLeaf: boolean | 'tab' | 'split' | 'window' = false) {
           return {
             async openFile(file: TFile): Promise<void> {
               self.openedFiles.push(file);
+              self.openedLeaves.push({ file, newLeaf });
               self.activeFile = file;
             },
           };
