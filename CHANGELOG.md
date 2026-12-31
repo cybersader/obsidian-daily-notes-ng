@@ -1,18 +1,21 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.1] - 2026-12-30
+
+This version contains only fixes, mainly for using the same vault on two devices.
+
+**If you sync a vault between devices:** let the device finish syncing before you use **Open today**. If today's note has not arrived yet, a new blank note is created. A sync tool that keeps only the newest file can then replace what you wrote on the other device with that blank note.
 
 ### Fixed
-- Upgraded weekly journals now find notes, show calendar dots, navigate, and prompt on ambiguous older names in languages that write non-Latin digits such as Persian (`fa`)
-- Previous and next weekly note navigation now starts from the right week on shifted New Year filenames such as `2027-W53` even if you keep the older `gggg-[W]WW` format
-- Adjacent-month dates in the calendar sidebar no longer stack reduced opacity on top of faint text, keeping them readable in light and dark themes
-- Toggling global **Folder-note mode** or **Auto-generate periodic index** in settings now updates each journal card's live file preview immediately
-- Opening a periodic note now opens the synced file instead of failing when a note, folder, or `.base` index arrives from another device during creation or while the confirmation dialog is open
-- Creating a periodic note no longer overwrites an existing `creator` frontmatter value if a synced note arrives before frontmatter is updated
-- Starting Obsidian with multi-user identity enabled no longer writes `data.json` just to update `lastSeen`, preventing an offline launch from overwriting settings or journals synced from another device
-- Reloading synced settings now updates the note UUID service so a changed UUID property name takes effect without restarting Obsidian
-- `{{time}}` in built-in templates now gives the time when the note is created. Notes created from the calendar got 12:00, and notes created with the next and previous commands got 00:00
-- The notice about weekly names now closes when the format is corrected in settings
+- Opening a note no longer fails when the same note arrives from another device at that moment. The note that arrived is opened and left as it is
+- Starting Obsidian on a device that has not synced yet no longer undoes journals and settings changed on another device. This affected vaults with multi-user identity turned on
+- The creator of a note that arrives while it is being created is no longer replaced
+- `{{time}}` in built-in templates now gives the current time. Notes created from the calendar got 12:00, and notes created with the next and previous commands got 00:00
+- Next and previous weekly note now start from the right week in notes such as `2027-W53`, if you kept the older `gggg-[W]WW` format
+- Corrected weekly journals now show calendar dots and open the right notes in languages with their own digits, such as Persian
+- Days from the neighbouring month are easier to read in the calendar
+- The file preview in settings updates when you change **Folder-note mode** or **Auto-generate periodic index**
+- The notice about weekly names closes when the format is corrected in settings
 
 ## [0.2.0] - 2026-12-30
 

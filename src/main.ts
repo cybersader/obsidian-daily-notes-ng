@@ -154,7 +154,6 @@ export default class DailyNotesNGPlugin extends Plugin {
     this.debug.setCategories(this.settings.debug.categories);
     // Update refs that hold settings pointer
     this.userRegistry = new UserRegistry(this.settings, this.deviceManager);
-    this.noteUuidService = new NoteUuidService(this.app, this.settings);
     this.personNoteService = new PersonNoteService(this.app, this.settings);
     this.groupRegistry = new GroupRegistry(this.app, this.settings);
     this.journalResolver = new JournalResolver(

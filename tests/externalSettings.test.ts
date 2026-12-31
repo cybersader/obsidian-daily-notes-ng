@@ -65,26 +65,3 @@ test('onload with identity enabled does not write data.json just to bump lastSee
   expect(saved).toHaveLength(0);
   expect(plugin.settings.identity.deviceUserMappings[0].lastSeen).toBeGreaterThan(1000);
 });
-
-test('onExternalSettingsChange refreshes noteUuidService with the synced property name', async () => {
-  const vault = new FakeVault();
-  const note = vault.seedFile('Journal/Daily/2026-12-30.md', '---\ncustomUid: synced-123\n---\nBody\n');
-  const app = vault.createApp();
-  app.metadataCache.getFileCache = (f: any) => (f === note ? { frontmatter: { customUid: 'synced-123' } } : null);
-
-  const synced = structuredClone(DEFAULT_SETTINGS);
-  synced.identity.noteUuidProperty = 'customUid';
-
-  const plugin: any = new (DailyNotesNGPlugin as any)();
-  plugin.app = app;
-  plugin.settings = structuredClone(DEFAULT_SETTINGS);
-  plugin.noteUuidService = { getUuid: () => undefined };
-  plugin.deviceManager = { getOrCreateDeviceId: () => 'dev-1', getDeviceName: () => 'PC' };
-  plugin.loadData = async () => structuredClone(synced);
-  plugin.saveData = async () => {};
-  plugin.debug = new Proxy({}, { get: () => async () => undefined });
-
-  await plugin.onExternalSettingsChange();
-
-  expect(plugin.noteUuidService.getUuid(note)).toBe('synced-123');
-});
