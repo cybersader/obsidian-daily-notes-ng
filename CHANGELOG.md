@@ -1,11 +1,20 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.2] - 2026-12-30
+
+This version contains one change. In Obsidian's mobile app, Daily Notes NG asks before it creates today's daily note when the note isn't on the device yet. This helps prevent a new blank note from replacing what you wrote on another device.
 
 ### Added
-- In Obsidian's mobile app, Daily Notes NG now asks before creating today's daily note when it is not on the device yet. This covers the ribbon button, **Open today's daily note**, previous and next daily note commands when they land on today, the journal picker, and tapping today in the calendar (even if the calendar's own confirmation setting is off, and without asking twice)
-- When today's note arrives through sync while that confirmation dialog is open, the dialog closes on its own and opens the arrived note untouched. Tapping **Cancel** or closing the dialog creates no note, folders, or `.base` index
-- Added the **Ask before creating today's note on phones** setting under **Settings > Daily Notes NG > Journals**, turned on by default (including for vaults with existing saved settings). Computers, other days, and weekly, monthly, quarterly, and yearly notes work as before
+- On phones and tablets, **Open today** and every other way this plugin opens today's daily note now ask first when the note is missing. If the note is already there, it opens straight away
+- If the note arrives while the question is open, the question closes and that note opens unchanged. **Cancel** creates nothing
+- You can turn the question off with **Ask before creating today's note on phones**, under **Settings > Daily Notes NG > Journals**
+
+### What this does not cover
+- Tapping a link to a day that has no note yet. Obsidian creates that note itself
+- Notes created by other plugins, such as Obsidian's own Daily notes plugin or Templater's own commands. If you use Obsidian's Daily notes plugin, check whether it is set to open today's note at startup
+- Computers, which work as before, and weekly, monthly, quarterly and yearly notes
+
+It is still best to let each device finish syncing before you open today's note.
 
 ## [0.2.1] - 2026-12-30
 
