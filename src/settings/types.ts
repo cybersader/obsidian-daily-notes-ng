@@ -77,6 +77,7 @@ export interface DevicePreferencesData {
 
 export interface DailyNotesNGSettings {
   journals: JournalDefinition[];
+  confirmCreateTodayOnMobile: boolean;
   calendar: {
     openOnStartup: boolean;
     showWeekNumbers: boolean;

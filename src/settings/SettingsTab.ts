@@ -201,6 +201,16 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
     for (const journal of this.plugin.settings.journals) {
       this.renderJournalCard(containerEl, journal);
     }
+
+    new Setting(containerEl)
+      .setName("Ask before creating today's note on phones")
+      .setDesc("Ask for confirmation before creating today's daily note in the mobile app so you can wait for sync to finish.")
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings.confirmCreateTodayOnMobile ?? true).onChange(async (value) => {
+          this.plugin.settings.confirmCreateTodayOnMobile = value;
+          await this.plugin.saveSettings();
+        })
+      );
   }
 
   private renderJournalCard(containerEl: HTMLElement, journal: JournalDefinition): void {

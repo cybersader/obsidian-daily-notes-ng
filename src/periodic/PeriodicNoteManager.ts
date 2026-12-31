@@ -1,4 +1,4 @@
-import { App, Notice, TFile, TFolder, normalizePath } from 'obsidian';
+import { App, Notice, Platform, TFile, TFolder, normalizePath } from 'obsidian';
 import type { DailyNotesNGSettings, JournalDefinition } from '../settings/types';
 import type { JournalResolver } from '../identity/JournalResolver';
 import type { UserRegistry } from '../identity/UserRegistry';
@@ -7,7 +7,8 @@ import type { TemplateEngine } from '../templates/TemplateEngine';
 import type { TemplaterBridge } from '../templates/TemplaterBridge';
 import { buildTemplateContext } from '../templates/templateVariables';
 import { DEFAULT_BASE_MOC_TEMPLATE } from '../constants';
-import { parseNotePath } from './dateUtils';
+import { confirmCreateTodayOnMobile } from '../calendar/ConfirmCreateModal';
+import { parseNotePath, today } from './dateUtils';
 import {
   askWeeklyNoteOwnerModal,
   formatIsoWeekRange,
@@ -80,7 +81,23 @@ export class PeriodicNoteManager {
     }
 
     const newLeaf = options?.newLeaf ?? false;
-    const task = this.openPeriodicNoteImpl(date, journal, folder, filename, useFolderNotes, path, newLeaf, options?.confirmCreate);
+    const shouldConfirmTodayOnMobile =
+      Platform.isMobile &&
+      (this.settings.confirmCreateTodayOnMobile ?? true) &&
+      journal.periodicity === 'daily' &&
+      isSameLocalDay(date, today());
+
+    const task = this.openPeriodicNoteImpl(
+      date,
+      journal,
+      folder,
+      filename,
+      useFolderNotes,
+      path,
+      newLeaf,
+      options?.confirmCreate,
+      shouldConfirmTodayOnMobile
+    );
     this.inFlightOpens.set(path, task);
     try {
       return await task;
@@ -97,7 +114,8 @@ export class PeriodicNoteManager {
     useFolderNotes: boolean,
     path: string,
     newLeaf: boolean,
-    confirmCreate?: () => Promise<boolean>
+    confirmCreate?: () => Promise<boolean>,
+    shouldConfirmTodayOnMobile = false
   ): Promise<TFile | null> {
     await this.debug.log('PeriodicNoteManager', 'openPeriodicNote called', {
       journal: journal.name,
@@ -122,10 +140,27 @@ export class PeriodicNoteManager {
       return existing;
     }
 
-    if (confirmCreate && !(await confirmCreate())) return null;
+    if (shouldConfirmTodayOnMobile) {
+      const outcome = await confirmCreateTodayOnMobile(
+        this.app,
+        date,
+        journal,
+        () => this.findExistingNote(folder, filename, useFolderNotes)
+      );
+      if (outcome === 'cancel') return null;
 
-    // Re-check after confirmation in case the note arrived through sync while the dialog was open
-    if (confirmCreate) {
+      const existingAfterConfirm = this.findExistingNote(folder, filename, useFolderNotes);
+      if (existingAfterConfirm) {
+        await this.debug.log('PeriodicNoteManager', 'Found note that arrived during mobile confirmation', { path: existingAfterConfirm.path });
+        await this.ensureBaseMoc(folder, journal);
+        await this.openFile(existingAfterConfirm, newLeaf);
+        return existingAfterConfirm;
+      }
+      if (outcome === 'arrived') return null;
+    } else if (confirmCreate) {
+      if (!(await confirmCreate())) return null;
+
+      // Re-check after confirmation in case the note arrived through sync while the dialog was open
       const existingAfterConfirm = usesLegacyWeeklyLookup(journal)
         ? await this.resolveLegacyWeeklyOpen(date, journal, folder, filename, useFolderNotes)
         : this.findExistingNote(folder, filename, useFolderNotes);
@@ -166,6 +201,14 @@ export class PeriodicNoteManager {
       } else {
         content = await this.templateEngine.processTemplate(journal.templatePath, context);
       }
+    }
+
+    // Re-check right before creating in case the note arrived (including in the alternate layout) during setup
+    const arrivedBeforeCreate = this.findExistingNote(folder, filename, useFolderNotes);
+    if (arrivedBeforeCreate) {
+      await this.debug.log('PeriodicNoteManager', 'Found note that arrived before file creation', { path: arrivedBeforeCreate.path });
+      await this.openFile(arrivedBeforeCreate, newLeaf);
+      return arrivedBeforeCreate;
     }
 
     // Create the file (if it arrived through sync at the same moment, open the synced file instead)
@@ -525,6 +568,10 @@ export class PeriodicNoteManager {
     const leaf = this.app.workspace.getLeaf(newLeaf ? 'tab' : false);
     await leaf.openFile(file);
   }
+}
+
+function isSameLocalDay(a: moment.Moment, b: moment.Moment): boolean {
+  return a.year() === b.year() && a.month() === b.month() && a.date() === b.date();
 }
 
 function isAlreadyExistsError(err: unknown): boolean {

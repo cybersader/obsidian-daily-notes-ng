@@ -67,6 +67,7 @@ export const DEFAULT_JOURNALS: JournalDefinition[] = [
 
 export const DEFAULT_SETTINGS: DailyNotesNGSettings = {
   journals: DEFAULT_JOURNALS,
+  confirmCreateTodayOnMobile: true,
   calendar: {
     openOnStartup: false,
     showWeekNumbers: true,

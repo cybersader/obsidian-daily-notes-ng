@@ -102,6 +102,19 @@ class MockEl {
     this.textContent = '';
   }
 
+  setText(text: string): void {
+    this.children = [];
+    this.textContent = text;
+  }
+
+  addClass(cls: string): void {
+    const existing = this.cls ? this.cls.split(/\s+/) : [];
+    for (const token of cls.trim().split(/\s+/).filter(Boolean)) {
+      if (!existing.includes(token)) existing.push(token);
+    }
+    this.cls = existing.join(' ');
+  }
+
   appendText(text: string): void {
     this.children.push(new MockEl('#text', { text }));
   }

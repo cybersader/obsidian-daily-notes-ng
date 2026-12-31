@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- In Obsidian's mobile app, Daily Notes NG now asks before creating today's daily note when it is not on the device yet. This covers the ribbon button, **Open today's daily note**, previous and next daily note commands when they land on today, the journal picker, and tapping today in the calendar (even if the calendar's own confirmation setting is off, and without asking twice)
+- When today's note arrives through sync while that confirmation dialog is open, the dialog closes on its own and opens the arrived note untouched. Tapping **Cancel** or closing the dialog creates no note, folders, or `.base` index
+- Added the **Ask before creating today's note on phones** setting under **Settings > Daily Notes NG > Journals**, turned on by default (including for vaults with existing saved settings). Computers, other days, and weekly, monthly, quarterly, and yearly notes work as before
+
 ## [0.2.1] - 2026-12-30
 
 This version contains only fixes, mainly for using the same vault on two devices.
