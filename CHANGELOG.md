@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.2] - 2026-12-30
+
+This version contains one change. In Obsidian's mobile app, Daily Notes NG asks before it creates today's daily note when the note isn't on the device yet. This helps prevent a new blank note from replacing what you wrote on another device.
+
+### Added
+- On phones and tablets, **Open today** and every other way this plugin opens today's daily note now ask first when the note is missing. If the note is already there, it opens straight away
+- If the note arrives while the question is open, the question closes and that note opens unchanged. **Cancel** creates nothing
+- You can turn the question off with **Ask before creating today's note on phones**, under **Settings > Daily Notes NG > Journals**
+
+### What this does not cover
+- Tapping a link to a day that has no note yet. Obsidian creates that note itself
+- Notes created by other plugins, such as Obsidian's own Daily notes plugin or Templater's own commands. If you use Obsidian's Daily notes plugin, check whether it is set to open today's note at startup
+- Computers, which work as before, and weekly, monthly, quarterly and yearly notes
+
+It is still best to let each device finish syncing before you open today's note.
+
 ## [0.2.1] - 2026-12-30
 
 This version contains only fixes, mainly for using the same vault on two devices.

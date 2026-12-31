@@ -25,6 +25,12 @@ Open settings under **Settings > Daily Notes NG**. Each section below notes whet
 | File preview | Live preview of the folder layout and `.base` file produced by the current settings |
 | Remove journal | Deletes this journal definition |
 
+Below the journal cards, the Journals section also includes one global mobile safety option:
+
+| Setting | Default | In Settings UI? | Status and description |
+|---------|---------|-----------------|------------------------|
+| Ask before creating today's note on phones | `true` | Yes | Works today. Asks for confirmation before creating today's daily note in Obsidian's mobile app so you can wait for sync to finish. Closes itself and opens the note automatically if the note arrives while the dialog is open. Computers, other days, and weekly, monthly, quarterly, and yearly notes are unchanged. |
+
 ### Per-journal overrides
 
 Each journal card has a collapsible **Overrides** section. Boolean overrides default to **Use global**, and text overrides fall back to the global value when left blank.
@@ -74,7 +80,7 @@ If an existing weekly journal still uses the older `gggg-[W]WW` format, its card
 | Week start | `Monday` (`1`) | Yes | Works today. Sets the first day of the week in the calendar grid: **Sunday**, **Monday**, or **Saturday**. |
 | Show week numbers | `true` | Yes | Works today. Displays ISO 8601 week numbers in a left `W` column. Because these are ISO week numbers, a journal using a language-based weekly format such as `gggg-[W]ww` can show a different week number in its filename. |
 | Dot indicators | `true` | Yes | Works today. Shows a dot beneath any day, week number, month, quarter, or year that already has an existing note in at least one enabled journal. |
-| Confirm before creating | `true` | Yes | Works today. Asks for confirmation before creating a new periodic note when you click a date or period in the calendar. |
+| Confirm before creating | `true` | Yes | Works today. Asks for confirmation before creating a new periodic note when you click a date or period in the calendar. On phones, today's daily note uses **Ask before creating today's note on phones** instead when that option is on, so you are never asked twice. |
 
 ## Identity
 

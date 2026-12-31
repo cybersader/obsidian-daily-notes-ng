@@ -166,12 +166,16 @@ See the [commands reference](/obsidian-daily-notes-ng/reference/commands/) for t
 
 ## Using the same vault on two devices
 
-Let each device finish syncing before you use **Open today**. If today's note has not arrived yet, Daily Notes NG creates a new blank one. What happens next depends on how you sync:
+Let each device finish syncing before you open today's note. If today's note has not arrived yet and a device creates a new blank one, what happens next depends on how you sync:
 
 - A tool that keeps only the newest file can replace what you wrote on the other device with the blank note.
 - A tool that keeps both versions saves one of them as a conflict copy, so you can put your text back together.
 
-The calendar asks before it creates a note, unless you turned off **Confirm before creating**. If it asks about a day you already wrote about on another device, choose **Cancel** and wait for the note to arrive.
+In Obsidian's mobile app, **Ask before creating today's note on phones** is turned on by default under **Settings > Daily Notes NG > Journals**. When today's daily note is not on your phone yet, any Daily Notes NG route that opens today (the ribbon button, **Open today's daily note**, previous or next daily note landing on today, or tapping today in the calendar) asks before creating it. If you already started today's note on another device, tap **Cancel** or leave the dialog open until sync finishes. When the note arrives while the dialog is open, the dialog closes on its own and opens the synced note without changing it.
+
+This phone prompt helps prevent accidental blank notes on mobile, but it does not remove the sync risk completely. On a computer, **Open today** still creates a blank note right away without asking, so let your computer finish syncing before opening today's note there. The prompt also does not cover other days, weekly or other non-daily notes, or notes created outside Daily Notes NG (such as tapping an unresolved link or using Obsidian's built-in Daily notes plugin).
+
+The calendar also asks before it creates any missing note unless you turned off **Confirm before creating**. If it asks about a period you already wrote about on another device, choose **Cancel** and wait for the note to arrive.
 
 Change settings on one device at a time as well. All settings are stored in one file, so if you change them on two devices before they sync, the changes from one device can be lost.
 
