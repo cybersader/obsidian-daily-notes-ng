@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Opening a periodic note now opens the synced file instead of failing when a note, folder, or `.base` index arrives from another device during creation or while the confirmation dialog is open
+- Creating a periodic note no longer overwrites an existing `creator` frontmatter value if a synced note arrives before frontmatter is updated
+- Starting Obsidian with multi-user identity enabled no longer writes `data.json` just to update `lastSeen`, preventing an offline launch from overwriting settings or journals synced from another device
+- Reloading synced settings now updates the note UUID service so a changed UUID property name takes effect without restarting Obsidian
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

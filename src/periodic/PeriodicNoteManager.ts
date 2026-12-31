@@ -124,6 +124,20 @@ export class PeriodicNoteManager {
 
     if (confirmCreate && !(await confirmCreate())) return null;
 
+    // Re-check after confirmation in case the note arrived through sync while the dialog was open
+    if (confirmCreate) {
+      const existingAfterConfirm = usesLegacyWeeklyLookup(journal)
+        ? await this.resolveLegacyWeeklyOpen(date, journal, folder, filename, useFolderNotes)
+        : this.findExistingNote(folder, filename, useFolderNotes);
+      if (existingAfterConfirm === 'abort') return null;
+      if (existingAfterConfirm) {
+        await this.debug.log('PeriodicNoteManager', 'Found note that arrived during confirmation', { path: existingAfterConfirm.path });
+        await this.ensureBaseMoc(folder, journal);
+        await this.openFile(existingAfterConfirm, newLeaf);
+        return existingAfterConfirm;
+      }
+    }
+
     await this.debug.log('PeriodicNoteManager', 'No existing note found, creating new', { path });
 
     // Ensure the periodic folder and .base MOC exist
@@ -154,8 +168,21 @@ export class PeriodicNoteManager {
       }
     }
 
-    // Create the file
-    const newFile = await this.app.vault.create(path, content);
+    // Create the file (if it arrived through sync at the same moment, open the synced file instead)
+    let newFile: TFile;
+    try {
+      newFile = await this.app.vault.create(path, content);
+    } catch (err) {
+      const synced = isAlreadyExistsError(err)
+        ? await this.waitForSyncedFile(folder, filename, useFolderNotes)
+        : this.findExistingNote(folder, filename, useFolderNotes);
+      if (synced) {
+        await this.debug.log('PeriodicNoteManager', 'Opened synced note after create race', { path: synced.path });
+        await this.openFile(synced, newLeaf);
+        return synced;
+      }
+      throw err;
+    }
 
     if (usesLegacyWeeklyLookup(journal) && getPossibleIsoWeeksForWeeklyFilename(filename, legacyWeeklyLocale(journal) || undefined).length > 1) {
       journal.legacyWeeklyResolutions = { ...journal.legacyWeeklyResolutions, [filename]: filename };
@@ -181,7 +208,9 @@ export class PeriodicNoteManager {
       await this.app.fileManager.processFrontMatter(newFile, (fm) => {
         if (this.settings.identity.enabled && autoCreator) {
           const creatorValue = this.userRegistry.getCreatorValue();
-          if (creatorValue) {
+          const existingCreator = fm[creatorField];
+          const hasCreator = Array.isArray(existingCreator) ? existingCreator.length > 0 : Boolean(existingCreator);
+          if (creatorValue && !hasCreator) {
             fm[creatorField] = [creatorValue];
           }
         }
@@ -396,8 +425,14 @@ export class PeriodicNoteManager {
     const template = this.settings.folderNotes.baseMocTemplate || DEFAULT_BASE_MOC_TEMPLATE;
     const task = (async () => {
       if (this.app.vault.getAbstractFileByPath(basePath)) return;
-      await this.app.vault.create(basePath, template);
-      await this.debug.log('Created .base MOC', { basePath });
+      try {
+        await this.app.vault.create(basePath, template);
+        await this.debug.log('Created .base MOC', { basePath });
+      } catch (err) {
+        if (!isAlreadyExistsError(err) && !this.app.vault.getAbstractFileByPath(basePath)) {
+          throw err;
+        }
+      }
     })();
 
     this.inFlightBaseMocs.set(basePath, task);
@@ -427,7 +462,13 @@ export class PeriodicNoteManager {
       const target = current;
       const task = (async () => {
         if (!this.app.vault.getAbstractFileByPath(target)) {
-          await this.app.vault.createFolder(target);
+          try {
+            await this.app.vault.createFolder(target);
+          } catch (err) {
+            if (!isAlreadyExistsError(err) && !this.app.vault.getAbstractFileByPath(target)) {
+              throw err;
+            }
+          }
         }
       })();
 
@@ -440,8 +481,53 @@ export class PeriodicNoteManager {
     }
   }
 
+  private async waitForSyncedFile(
+    folder: string,
+    filename: string,
+    useFolderNotes: boolean,
+    timeoutMs = 1500
+  ): Promise<TFile | null> {
+    const immediate = this.findExistingNote(folder, filename, useFolderNotes);
+    if (immediate) return immediate;
+
+    return await new Promise<TFile | null>((resolvePromise) => {
+      let settled = false;
+      let ref: any = null;
+      let pollTimer: ReturnType<typeof setInterval> | null = null;
+      let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const finish = (file: TFile | null) => {
+        if (settled) return;
+        settled = true;
+        if (ref && typeof this.app.vault.offref === 'function') {
+          this.app.vault.offref(ref);
+        }
+        if (pollTimer !== null) clearInterval(pollTimer);
+        if (timeoutTimer !== null) clearTimeout(timeoutTimer);
+        resolvePromise(file);
+      };
+
+      const check = () => {
+        const found = this.findExistingNote(folder, filename, useFolderNotes);
+        if (found) finish(found);
+      };
+
+      if (typeof this.app.vault.on === 'function') {
+        ref = this.app.vault.on('create', check);
+      }
+      pollTimer = setInterval(check, 25);
+      timeoutTimer = setTimeout(() => finish(this.findExistingNote(folder, filename, useFolderNotes)), timeoutMs);
+      check();
+    });
+  }
+
   private async openFile(file: TFile, newLeaf = false): Promise<void> {
     const leaf = this.app.workspace.getLeaf(newLeaf ? 'tab' : false);
     await leaf.openFile(file);
   }
+}
+
+function isAlreadyExistsError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /already exists|eexist/i.test(msg);
 }

@@ -30,3 +30,61 @@ test('an answer given after settings sync from another device is saved', async (
   expect((await opening)?.path).toBe('Journal/Weekly/2022-W52.md');
   expect(saved.at(-1)?.journals[0].legacyWeeklyResolutions).toEqual({ '2022-W52': '2021-W52' });
 });
+
+test('onload with identity enabled does not write data.json just to bump lastSeen', async () => {
+  const vault = new FakeVault();
+  const deviceId = 'device-offline-startup-test';
+  localStorage.setItem('daily-notes-ng-device-id', deviceId);
+
+  const initial = structuredClone(DEFAULT_SETTINGS);
+  initial.identity.enabled = true;
+  initial.identity.deviceUserMappings = [{
+    deviceId,
+    userNotePath: 'People/Alice.md',
+    deviceName: 'Phone',
+    lastSeen: 1000,
+    userDisplayName: 'Alice',
+  }];
+
+  const saved: any[] = [];
+  const plugin: any = new (DailyNotesNGPlugin as any)();
+  plugin.app = vault.createApp();
+  plugin.app.workspace.onLayoutReady = (cb: () => void) => cb();
+  plugin.manifest = { id: 'daily-notes-ng', version: '0.2.0' };
+  plugin.loadData = async () => structuredClone(initial);
+  plugin.saveData = async (data: any) => { saved.push(structuredClone(data)); };
+  plugin.registerView = () => {};
+  plugin.addCommand = () => {};
+  plugin.registerEditorSuggest = () => {};
+  plugin.registerEvent = () => {};
+  plugin.addSettingTab = () => {};
+  plugin.addRibbonIcon = () => {};
+
+  await plugin.onload();
+
+  expect(saved).toHaveLength(0);
+  expect(plugin.settings.identity.deviceUserMappings[0].lastSeen).toBeGreaterThan(1000);
+});
+
+test('onExternalSettingsChange refreshes noteUuidService with the synced property name', async () => {
+  const vault = new FakeVault();
+  const note = vault.seedFile('Journal/Daily/2026-12-30.md', '---\ncustomUid: synced-123\n---\nBody\n');
+  const app = vault.createApp();
+  app.metadataCache.getFileCache = (f: any) => (f === note ? { frontmatter: { customUid: 'synced-123' } } : null);
+
+  const synced = structuredClone(DEFAULT_SETTINGS);
+  synced.identity.noteUuidProperty = 'customUid';
+
+  const plugin: any = new (DailyNotesNGPlugin as any)();
+  plugin.app = app;
+  plugin.settings = structuredClone(DEFAULT_SETTINGS);
+  plugin.noteUuidService = { getUuid: () => undefined };
+  plugin.deviceManager = { getOrCreateDeviceId: () => 'dev-1', getDeviceName: () => 'PC' };
+  plugin.loadData = async () => structuredClone(synced);
+  plugin.saveData = async () => {};
+  plugin.debug = new Proxy({}, { get: () => async () => undefined });
+
+  await plugin.onExternalSettingsChange();
+
+  expect(plugin.noteUuidService.getUuid(note)).toBe('synced-123');
+});

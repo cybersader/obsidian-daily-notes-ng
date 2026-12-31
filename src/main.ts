@@ -126,10 +126,10 @@ export default class DailyNotesNGPlugin extends Plugin {
       }
     }
 
-    // Update device lastSeen if identity is enabled
+    // Update device lastSeen in memory when identity is enabled; avoid writing
+    // data.json on startup so an offline launch cannot overwrite synced settings.
     if (this.settings.identity.enabled && this.userRegistry.getCurrentUser()) {
       this.userRegistry.updateLastSeen();
-      await this.saveSettings();
     }
 
     await this.debug.log('Daily Notes NG loaded', {
@@ -153,6 +153,7 @@ export default class DailyNotesNGPlugin extends Plugin {
     this.debug.setCategories(this.settings.debug.categories);
     // Update refs that hold settings pointer
     this.userRegistry = new UserRegistry(this.settings, this.deviceManager);
+    this.noteUuidService = new NoteUuidService(this.app, this.settings);
     this.personNoteService = new PersonNoteService(this.app, this.settings);
     this.groupRegistry = new GroupRegistry(this.app, this.settings);
     this.journalResolver = new JournalResolver(
