@@ -1,4 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, jest, setSystemTime } from 'bun:test';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { FuzzySuggestModal, Modal, Notice } from 'obsidian';
 import { DEFAULT_JOURNALS, DEFAULT_SETTINGS } from '../../src/constants';
 import { CalendarView, CALENDAR_VIEW_TYPE } from '../../src/calendar/CalendarView';
@@ -700,5 +702,14 @@ describe('CalendarView', () => {
     await DailyNotesNGPlugin.prototype.activateCalendarView.call(fakePlugin);
     expect(fakePlugin.app.workspace.getRightLeaf).toHaveBeenCalledTimes(1);
     expect(revealLeaf).toHaveBeenLastCalledWith(existingLeaf);
+  });
+
+  test('adjacent-month day cells do not double-dim with extra opacity over --text-faint', () => {
+    const css = readFileSync(resolve(__dirname, '../../src/styles.css'), 'utf8');
+    const match = css.match(/\.dnng-calendar-container\s+\.dnng-calendar-day\.dnng-other-month\s*\{([^}]*)\}/);
+    expect(match).not.toBeNull();
+    const block = match![1];
+    expect(block).toContain('color: var(--text-faint)');
+    expect(block).not.toMatch(/\bopacity\s*:/);
   });
 });

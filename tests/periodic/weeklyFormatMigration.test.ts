@@ -859,5 +859,49 @@ describe('weekly format upgrade offer and legacy note handling', () => {
       expect(journal.legacyWeeklyResolutions?.['2022-W52']).toBe('2021-W52');
       assertExistingFilesUntouched(vault, snap);
     });
+
+    test('supports non-Latin digit locales (Persian fa and Arabic ar) after upgrading weekly format', async () => {
+      for (const loc of ['fa', 'ar'] as const) {
+        moment.locale(loc);
+        const w53Legacy = moment('2026-12-31', 'YYYY-MM-DD', true).format(OLD_WEEKLY_FORMAT);
+        const w53Canonical = moment('2026-12-31', 'YYYY-MM-DD', true).format(NEW_WEEKLY_FORMAT);
+        const w52Name = moment('2026-12-24', 'YYYY-MM-DD', true).format(NEW_WEEKLY_FORMAT);
+        const w01Name = moment('2027-01-07', 'YYYY-MM-DD', true).format(NEW_WEEKLY_FORMAT);
+
+        expect(getPossibleIsoWeeksForWeeklyFilename(w01Name, loc)).toEqual([w01Name]);
+        expect(getPossibleIsoWeeksForWeeklyFilename(w53Legacy, loc)).toEqual([w53Canonical]);
+        expect(getPossibleIsoWeeksForWeeklyFilename(w52Name, loc)).toHaveLength(2);
+
+        const journal = makeWeeklyJournal({
+          hasLegacyWeeklyNotes: true,
+          legacyWeekLocale: loc,
+        });
+        const ask = jest.fn().mockResolvedValue(w52Name);
+        const { vault, manager, journalResolver } = createHarness(
+          { journals: [journal] },
+          { askWeeklyNoteOwner: ask }
+        );
+        vault.seedFile(`Journal/Weekly/${w53Legacy}.md`, 'Legacy NYE note');
+        vault.seedFile(`Journal/Weekly/${w52Name}.md`, 'Ambiguous W52 note');
+        vault.seedFile(`Journal/Weekly/${w01Name}.md`, 'Canonical W01 note');
+        const snap = snapshotFiles(vault);
+
+        // Dots and lookups find both canonical and unambiguous legacy notes
+        expect(manager.getExistingNote(moment('2027-01-07', 'YYYY-MM-DD', true), journal)?.path).toBe(
+          `Journal/Weekly/${w01Name}.md`
+        );
+        expect(manager.getExistingNote(moment('2026-12-31', 'YYYY-MM-DD', true), journal)?.path).toBe(
+          `Journal/Weekly/${w53Legacy}.md`
+        );
+        // Journal identification recognizes legacy W53 for prev/next navigation
+        expect(journalResolver.identifyJournal(`Journal/Weekly/${w53Legacy}.md`)?.id).toBe(journal.id);
+
+        // Opening ambiguous W52 asks disambiguation instead of silently skipping
+        const opened52 = await manager.openPeriodicNote(moment('2026-12-24', 'YYYY-MM-DD', true), journal);
+        expect(ask).toHaveBeenCalledTimes(1);
+        expect(opened52?.path).toBe(`Journal/Weekly/${w52Name}.md`);
+        assertExistingFilesUntouched(vault, snap);
+      }
+    });
   });
 });

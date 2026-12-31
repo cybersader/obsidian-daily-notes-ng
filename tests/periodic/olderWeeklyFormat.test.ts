@@ -28,4 +28,17 @@ describe('weekly notes saved with the older gggg-[W]WW format', () => {
   test('keeps bracketed text that looks like a date token', () => {
     expect(parseNotePath('W/gggg 2023-W30.md', 'W', '[gggg] gggg-[W]WW')?.format('YYYY-MM-DD')).toBe('2023-07-24');
   });
+
+  test('recognizes unambiguous shifted New Year filenames such as 2027-W53 under gggg-[W]WW', () => {
+    moment.locale('en');
+    // Dec 28, 2026 - Jan 3, 2027 formatted under gggg-[W]WW in en is 2027-W53 (2027 has no ISO W53)
+    const parsedW53 = parseNotePath('Weekly/2027-W53.md', 'Weekly', OLD);
+    expect(parsedW53?.format('YYYY-MM-DD')).toBe('2026-12-28');
+    expect(parseNotePath('Weekly/2027-W53/2027-W53.md', 'Weekly', OLD)?.format('YYYY-MM-DD')).toBe('2026-12-28');
+    expect(navigatePeriod(parsedW53!, 'weekly', -1).format(OLD)).toBe('2026-W52');
+    expect(navigatePeriod(parsedW53!, 'weekly', 1).format(OLD)).toBe('2027-W01');
+
+    // Ambiguous names such as 2027-W52 are not guessed
+    expect(parseNotePath('Weekly/2027-W52.md', 'Weekly', OLD)).toBeNull();
+  });
 });

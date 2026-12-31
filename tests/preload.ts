@@ -249,6 +249,214 @@ class MockEditorSuggest {
   }
 }
 
+class MockPluginSettingTab {
+  app: any;
+  plugin: any;
+  containerEl: any;
+
+  constructor(app: any, plugin: any) {
+    this.app = app;
+    this.plugin = plugin;
+    this.containerEl = typeof document !== 'undefined'
+      ? document.createElement('div')
+      : new MockEl('div');
+  }
+
+  display(): void {}
+}
+
+class MockToggleComponent {
+  toggleEl: any;
+  private value = false;
+  private onChangeCb?: (val: boolean) => any;
+
+  constructor(containerEl: any) {
+    this.toggleEl = containerEl?.createDiv
+      ? containerEl.createDiv('checkbox-container')
+      : new MockEl('div', 'checkbox-container');
+    this.toggleEl.addEventListener?.('click', () => {
+      this.setValue(!this.value);
+      this.onChangeCb?.(this.value);
+    });
+  }
+
+  setValue(val: boolean): this {
+    this.value = val;
+    this.toggleEl.toggleClass?.('is-enabled', val);
+    return this;
+  }
+
+  onChange(cb: (val: boolean) => any): this {
+    this.onChangeCb = cb;
+    return this;
+  }
+}
+
+class MockTextComponent {
+  inputEl: any;
+  private onChangeCb?: (val: string) => any;
+
+  constructor(containerEl: any) {
+    this.inputEl = containerEl?.createEl
+      ? containerEl.createEl('input')
+      : new MockEl('input');
+    this.inputEl.addEventListener?.('input', () => {
+      this.onChangeCb?.(this.inputEl.value ?? '');
+    });
+  }
+
+  setPlaceholder(placeholder: string): this {
+    if (this.inputEl) this.inputEl.placeholder = placeholder;
+    return this;
+  }
+
+  setValue(val: string): this {
+    if (this.inputEl) this.inputEl.value = val;
+    return this;
+  }
+
+  setDisabled(disabled: boolean): this {
+    if (this.inputEl) this.inputEl.disabled = disabled;
+    return this;
+  }
+
+  onChange(cb: (val: string) => any): this {
+    this.onChangeCb = cb;
+    return this;
+  }
+}
+
+class MockDropdownComponent {
+  selectEl: any;
+  private onChangeCb?: (val: string) => any;
+
+  constructor(containerEl: any) {
+    this.selectEl = containerEl?.createEl
+      ? containerEl.createEl('select')
+      : new MockEl('select');
+    this.selectEl.addEventListener?.('change', () => {
+      this.onChangeCb?.(this.selectEl.value ?? '');
+    });
+  }
+
+  addOption(value: string, display: string): this {
+    const opt = this.selectEl?.createEl
+      ? this.selectEl.createEl('option', { text: display })
+      : new MockEl('option', { text: display });
+    opt.value = value;
+    return this;
+  }
+
+  setValue(val: string): this {
+    if (this.selectEl) this.selectEl.value = val;
+    return this;
+  }
+
+  onChange(cb: (val: string) => any): this {
+    this.onChangeCb = cb;
+    return this;
+  }
+}
+
+class MockButtonComponent {
+  buttonEl: any;
+  private onClickCb?: () => any;
+
+  constructor(containerEl: any) {
+    this.buttonEl = containerEl?.createEl
+      ? containerEl.createEl('button')
+      : new MockEl('button');
+    this.buttonEl.addEventListener?.('click', () => {
+      this.onClickCb?.();
+    });
+  }
+
+  setButtonText(text: string): this {
+    if (this.buttonEl) this.buttonEl.textContent = text;
+    return this;
+  }
+
+  setCta(): this {
+    return this;
+  }
+
+  setWarning(): this {
+    return this;
+  }
+
+  onClick(cb: () => any): this {
+    this.onClickCb = cb;
+    return this;
+  }
+}
+
+class MockSetting {
+  settingEl: any;
+  infoEl: any;
+  nameEl: any;
+  descEl: any;
+  controlEl: any;
+
+  constructor(containerEl: any) {
+    this.settingEl = containerEl?.createDiv
+      ? containerEl.createDiv('setting-item')
+      : new MockEl('div', 'setting-item');
+    this.infoEl = this.settingEl.createDiv('setting-item-info');
+    this.nameEl = this.infoEl.createDiv('setting-item-name');
+    this.descEl = this.infoEl.createDiv('setting-item-description');
+    this.controlEl = this.settingEl.createDiv('setting-item-control');
+  }
+
+  setName(name: string): this {
+    this.nameEl.textContent = name;
+    return this;
+  }
+
+  setDesc(desc: string | any): this {
+    if (typeof desc === 'string') {
+      this.descEl.textContent = desc;
+    }
+    return this;
+  }
+
+  setHeading(): this {
+    this.settingEl.addClass?.('setting-item-heading');
+    return this;
+  }
+
+  addToggle(cb: (toggle: MockToggleComponent) => any): this {
+    const toggle = new MockToggleComponent(this.controlEl);
+    cb(toggle);
+    return this;
+  }
+
+  addText(cb: (text: MockTextComponent) => any): this {
+    const text = new MockTextComponent(this.controlEl);
+    cb(text);
+    return this;
+  }
+
+  addDropdown(cb: (dd: MockDropdownComponent) => any): this {
+    const dd = new MockDropdownComponent(this.controlEl);
+    cb(dd);
+    return this;
+  }
+
+  addButton(cb: (btn: MockButtonComponent) => any): this {
+    const btn = new MockButtonComponent(this.controlEl);
+    cb(btn);
+    return this;
+  }
+}
+
+class MockAbstractInputSuggest {
+  app: any;
+  constructor(app: any, _inputEl: any) {
+    this.app = app;
+  }
+  close(): void {}
+}
+
 function normalizePath(p: string): string {
   return p.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
 }
@@ -267,10 +475,10 @@ plugin({
         Notice: MockNotice,
         Modal: MockModal,
         FuzzySuggestModal: MockFuzzySuggestModal,
-        Setting: class {},
-        PluginSettingTab: class {},
-        AbstractInputSuggest: class {},
-        ToggleComponent: class {},
+        Setting: MockSetting,
+        PluginSettingTab: MockPluginSettingTab,
+        AbstractInputSuggest: MockAbstractInputSuggest,
+        ToggleComponent: MockToggleComponent,
         Platform: { isMobile: false, isDesktop: true },
         getIcon: () => null,
         ItemView: MockItemView,

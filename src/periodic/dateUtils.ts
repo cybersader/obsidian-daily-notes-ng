@@ -1,6 +1,6 @@
 import { moment, normalizePath } from 'obsidian';
 import type { Periodicity } from './periodicity';
-import { NEW_WEEKLY_FORMAT, resolveSafeLegacyWeeklyDate } from './legacyWeekly';
+import { NEW_WEEKLY_FORMAT, OLD_WEEKLY_FORMAT, resolveSafeLegacyWeeklyDate } from './legacyWeekly';
 
 /**
  * Get the current date as a Moment object.
@@ -72,7 +72,10 @@ function readableWeekFormat(format: string): string {
 
 function parseStrictRoundTrip(candidate: string, format: string, legacyLocale: string | false): moment.Moment | null {
   const parsed = parseDate(candidate, readableWeekFormat(format));
-  if (parsed) return normalizePath(parsed.format(format)) === candidate ? parsed : null;
+  if (parsed && normalizePath(parsed.format(format)) === candidate) return parsed;
+  if (format === OLD_WEEKLY_FORMAT) {
+    return resolveSafeLegacyWeeklyDate(candidate, (window as any).moment.locale());
+  }
   return legacyLocale && format === NEW_WEEKLY_FORMAT ? resolveSafeLegacyWeeklyDate(candidate, legacyLocale) : null;
 }
 
