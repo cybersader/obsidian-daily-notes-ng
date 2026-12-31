@@ -11,7 +11,8 @@ export function buildTemplateContext(
   return {
     title,
     date: date.format('YYYY-MM-DD'),
-    time: date.format('HH:mm'),
+    // The date can be another day at a fixed hour, so the time comes from the clock
+    time: (window as any).moment().format('HH:mm'),
     person: personName ?? '',
   };
 }

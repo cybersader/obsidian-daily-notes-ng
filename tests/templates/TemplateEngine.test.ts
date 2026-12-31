@@ -1,9 +1,12 @@
+import { afterEach, describe, expect, jest, setSystemTime, test } from 'bun:test';
 import { TemplateEngine } from '../../src/templates/TemplateEngine';
 import { buildTemplateContext } from '../../src/templates/templateVariables';
 import { TemplaterBridge } from '../../src/templates/TemplaterBridge';
 import { DEFAULT_SETTINGS } from '../../src/constants';
 import { moment, TFile } from 'obsidian';
 import { FakeVault } from '../helpers/fakeVault';
+
+afterEach(() => { setSystemTime(); });
 
 describe('TemplateEngine and templateVariables', () => {
   function createEngine() {
@@ -14,6 +17,7 @@ describe('TemplateEngine and templateVariables', () => {
   }
 
   test('buildTemplateContext populates title, date, time, and person', () => {
+    setSystemTime(new Date(2026, 2, 24, 14, 35));
     const date = moment('2026-03-24 14:35', 'YYYY-MM-DD HH:mm', true);
     expect(buildTemplateContext('2026-03-24', date, 'Alice Smith')).toEqual({
       title: '2026-03-24',
@@ -31,6 +35,7 @@ describe('TemplateEngine and templateVariables', () => {
   });
 
   test('resolves every built-in variable including trimmed whitespace inside braces', () => {
+    setSystemTime(new Date(2026, 2, 24, 9, 5));
     const { engine } = createEngine();
     const date = moment('2026-03-24 09:05', 'YYYY-MM-DD HH:mm', true);
     const context = buildTemplateContext('2026-03-24', date, 'Alice');

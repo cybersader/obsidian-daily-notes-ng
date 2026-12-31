@@ -7,6 +7,12 @@
 - Previous and next weekly note navigation now starts from the right week on shifted New Year filenames such as `2027-W53` even if you keep the older `gggg-[W]WW` format
 - Adjacent-month dates in the calendar sidebar no longer stack reduced opacity on top of faint text, keeping them readable in light and dark themes
 - Toggling global **Folder-note mode** or **Auto-generate periodic index** in settings now updates each journal card's live file preview immediately
+- Opening a periodic note now opens the synced file instead of failing when a note, folder, or `.base` index arrives from another device during creation or while the confirmation dialog is open
+- Creating a periodic note no longer overwrites an existing `creator` frontmatter value if a synced note arrives before frontmatter is updated
+- Starting Obsidian with multi-user identity enabled no longer writes `data.json` just to update `lastSeen`, preventing an offline launch from overwriting settings or journals synced from another device
+- Reloading synced settings now updates the note UUID service so a changed UUID property name takes effect without restarting Obsidian
+- `{{time}}` in built-in templates now gives the time when the note is created. Notes created from the calendar got 12:00, and notes created with the next and previous commands got 00:00
+- The notice about weekly names now closes when the format is corrected in settings
 
 ## [0.2.0] - 2026-12-30
 
