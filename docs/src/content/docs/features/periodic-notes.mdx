@@ -164,6 +164,17 @@ When **Auto-generate periodic index** is turned on, Daily Notes NG creates a `.b
 
 See the [commands reference](/obsidian-daily-notes-ng/reference/commands/) for the complete list of 12 registered commands. Breadcrumb bars, header previous/next buttons, and a status bar date indicator are planned and not built yet.
 
+## Using the same vault on two devices
+
+Let each device finish syncing before you use **Open today**. If today's note has not arrived yet, Daily Notes NG creates a new blank one. What happens next depends on how you sync:
+
+- A tool that keeps only the newest file can replace what you wrote on the other device with the blank note.
+- A tool that keeps both versions saves one of them as a conflict copy, so you can put your text back together.
+
+The calendar asks before it creates a note, unless you turned off **Confirm before creating**. If it asks about a day you already wrote about on another device, choose **Cancel** and wait for the note to arrive.
+
+Change settings on one device at a time as well. All settings are stored in one file, so if you change them on two devices before they sync, the changes from one device can be lost.
+
 ## Related pages
 
 - [Calendar sidebar](/obsidian-daily-notes-ng/features/calendar/) — month grid with clickable periodic targets and dot indicators

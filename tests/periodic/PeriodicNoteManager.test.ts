@@ -773,4 +773,133 @@ describe('PeriodicNoteManager', () => {
       expect(vault.getContent('Journal/Monthly/2026/M03.md')).toBe('# M03 (2026-03-01)\n');
     });
   });
+
+  describe('sync arrival during note creation', () => {
+    test('opens the synced note instead of failing when it arrives during confirmCreate', async () => {
+      const { vault, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: true },
+      });
+      const journal = makeJournal();
+      const syncedContent = '---\ndnngId: synced-uuid-1\n---\nSynced from computer.\n';
+
+      const opened = await manager.openPeriodicNote(moment('2026-12-30', 'YYYY-MM-DD', true), journal, {
+        confirmCreate: async () => {
+          vault.seedFile('Journal/Daily/2026-12-30.md', syncedContent);
+          return true;
+        },
+      });
+
+      expect(opened?.path).toBe('Journal/Daily/2026-12-30.md');
+      expect(vault.openedFiles.map((f) => f.path)).toEqual(['Journal/Daily/2026-12-30.md']);
+      expect(vault.createCalls).toHaveLength(0);
+      expect(vault.getContent('Journal/Daily/2026-12-30.md')).toBe(syncedContent);
+    });
+
+    test('opens the synced note instead of rejecting when vault.create hits File already exists', async () => {
+      const { vault, app, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: true },
+      });
+      const journal = makeJournal();
+      const syncedContent = '---\ndnngId: synced-uuid-2\n---\nSynced right before vault.create.\n';
+
+      const origCreate = app.vault.create.bind(app.vault);
+      app.vault.create = async (p: string, content: string) => {
+        if (p === 'Journal/Daily/2026-12-30.md' && !vault.files.has(p)) {
+          vault.seedFile(p, syncedContent);
+        }
+        return origCreate(p, content);
+      };
+
+      const opened = await manager.openPeriodicNote(moment('2026-12-30', 'YYYY-MM-DD', true), journal);
+
+      expect(opened?.path).toBe('Journal/Daily/2026-12-30.md');
+      expect(vault.openedFiles.map((f) => f.path)).toEqual(['Journal/Daily/2026-12-30.md']);
+      expect(vault.getContent('Journal/Daily/2026-12-30.md')).toBe(syncedContent);
+    });
+
+    test('waits briefly for the vault index when an external file arrives before Obsidian indexes it', async () => {
+      const { vault, app, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: true },
+      });
+      const journal = makeJournal();
+      const syncedContent = '---\ndnngId: synced-uuid-3\n---\nArrived on disk before watcher fired.\n';
+
+      app.vault.create = async (p: string) => {
+        setTimeout(() => {
+          const seeded = vault.seedFile(p, syncedContent);
+          vault.triggerVaultEvent('create', seeded);
+        }, 25);
+        throw new Error('File already exists.');
+      };
+
+      const opened = await manager.openPeriodicNote(moment('2026-12-30', 'YYYY-MM-DD', true), journal);
+
+      expect(opened?.path).toBe('Journal/Daily/2026-12-30.md');
+      expect(vault.openedFiles.map((f) => f.path)).toEqual(['Journal/Daily/2026-12-30.md']);
+      expect(vault.getContent('Journal/Daily/2026-12-30.md')).toBe(syncedContent);
+    });
+
+    test('absorbs concurrent folder and .base creation races from sync', async () => {
+      const { vault, app, manager } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: true, baseMocTemplate: '' },
+        identity: { ...DEFAULT_SETTINGS.identity, noteUuidAutoGenerate: false },
+      });
+      const journal = makeJournal();
+
+      const origCreateFolder = app.vault.createFolder.bind(app.vault);
+      app.vault.createFolder = async (p: string) => {
+        if (p === 'Journal/Daily' && !vault.folders.has(p)) {
+          vault.seedFolder(p);
+        }
+        return origCreateFolder(p);
+      };
+      const origCreate = app.vault.create.bind(app.vault);
+      app.vault.create = async (p: string, content: string) => {
+        if (p === 'Journal/Daily/Daily.base' && !vault.files.has(p)) {
+          vault.seedFile(p, 'synced base');
+        }
+        return origCreate(p, content);
+      };
+
+      const opened = await manager.openPeriodicNote(moment('2026-12-30', 'YYYY-MM-DD', true), journal);
+
+      expect(opened?.path).toBe('Journal/Daily/2026-12-30.md');
+      expect(vault.getContent('Journal/Daily/Daily.base')).toBe('synced base');
+    });
+
+    test('does not overwrite an existing creator frontmatter field if a synced note arrives before processFrontMatter', async () => {
+      const { vault, app, manager, userRegistry } = createHarness({
+        folderNotes: { enabled: false, autoGenerateBaseMoc: false, baseMocTemplate: '' },
+        identity: {
+          ...DEFAULT_SETTINGS.identity,
+          enabled: true,
+          autoSetCreator: true,
+          creatorFieldName: 'creator',
+          noteUuidAutoGenerate: true,
+        },
+      });
+      userRegistry.getCreatorValue.mockReturnValue('[[Bob]]');
+      const journal = makeJournal();
+
+      const origPfm = app.fileManager.processFrontMatter.bind(app.fileManager);
+      app.fileManager.processFrontMatter = async (file: any, fn: (fm: Record<string, any>) => void) => {
+        // Simulate remote synced file arriving right before processFrontMatter runs
+        const entry = vault.files.get(file.path);
+        if (entry) {
+          entry.content = '---\ncreator: ["[[Alice]]"]\ndnngId: alice-uuid\n---\nAlice words.\n';
+        }
+        return origPfm(file, fn);
+      };
+
+      await manager.openPeriodicNote(moment('2026-12-30', 'YYYY-MM-DD', true), journal);
+
+      const finalContent = vault.getContent('Journal/Daily/2026-12-30.md') ?? '';
+      expect(finalContent).toContain('[[Alice]]');
+      expect(finalContent).not.toContain('[[Bob]]');
+      expect(finalContent).toContain('Alice words.');
+    });
+  });
 });

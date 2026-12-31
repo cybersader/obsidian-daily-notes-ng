@@ -30,3 +30,38 @@ test('an answer given after settings sync from another device is saved', async (
   expect((await opening)?.path).toBe('Journal/Weekly/2022-W52.md');
   expect(saved.at(-1)?.journals[0].legacyWeeklyResolutions).toEqual({ '2022-W52': '2021-W52' });
 });
+
+test('onload with identity enabled does not write data.json just to bump lastSeen', async () => {
+  const vault = new FakeVault();
+  const deviceId = 'device-offline-startup-test';
+  localStorage.setItem('daily-notes-ng-device-id', deviceId);
+
+  const initial = structuredClone(DEFAULT_SETTINGS);
+  initial.identity.enabled = true;
+  initial.identity.deviceUserMappings = [{
+    deviceId,
+    userNotePath: 'People/Alice.md',
+    deviceName: 'Phone',
+    lastSeen: 1000,
+    userDisplayName: 'Alice',
+  }];
+
+  const saved: any[] = [];
+  const plugin: any = new (DailyNotesNGPlugin as any)();
+  plugin.app = vault.createApp();
+  plugin.app.workspace.onLayoutReady = (cb: () => void) => cb();
+  plugin.manifest = { id: 'daily-notes-ng', version: '0.2.0' };
+  plugin.loadData = async () => structuredClone(initial);
+  plugin.saveData = async (data: any) => { saved.push(structuredClone(data)); };
+  plugin.registerView = () => {};
+  plugin.addCommand = () => {};
+  plugin.registerEditorSuggest = () => {};
+  plugin.registerEvent = () => {};
+  plugin.addSettingTab = () => {};
+  plugin.addRibbonIcon = () => {};
+
+  await plugin.onload();
+
+  expect(saved).toHaveLength(0);
+  expect(plugin.settings.identity.deviceUserMappings[0].lastSeen).toBeGreaterThan(1000);
+});

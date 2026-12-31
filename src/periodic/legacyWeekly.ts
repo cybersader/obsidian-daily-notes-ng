@@ -6,6 +6,13 @@ export const NEW_WEEKLY_FORMAT = 'GGGG-[W]WW';
 
 const WEEKLY_NAME_PATTERN = /^(\d{4})-W(\d{2})$/;
 
+function toAsciiDigits(value: string): string {
+  return value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (ch) => {
+    const code = ch.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+}
+
 export interface WeeklyDisambiguationRequest {
   file: TFile;
   journal: JournalDefinition;
@@ -52,7 +59,7 @@ export function getLegacyWeeklyFilenames(date: moment.Moment, locale: string = (
 }
 
 export function getPossibleIsoWeeksForWeeklyFilename(filename: string, locale?: string): string[] {
-  const match = WEEKLY_NAME_PATTERN.exec(filename);
+  const match = WEEKLY_NAME_PATTERN.exec(toAsciiDigits(filename));
   if (!match) return [];
   const year = Number(match[1]);
   const weekStr = match[2];
@@ -61,11 +68,13 @@ export function getPossibleIsoWeeksForWeeklyFilename(filename: string, locale?: 
 
   const matches: string[] = [];
   for (const cy of [year - 1, year, year + 1]) {
-    const key = `${cy}-W${weekStr}`;
-    const mon: moment.Moment = (window as any).moment(key, NEW_WEEKLY_FORMAT, true);
-    if (!mon.isValid() || mon.format(NEW_WEEKLY_FORMAT) !== key) continue;
-    if (key === filename || getLegacyWeeklyFilenames(mon, locale).includes(filename)) {
-      matches.push(key);
+    const asciiKey = `${cy}-W${weekStr}`;
+    const mon: moment.Moment = (window as any).moment(asciiKey, NEW_WEEKLY_FORMAT, true);
+    if (!mon.isValid()) continue;
+    const currentKey = mon.format(NEW_WEEKLY_FORMAT);
+    if (toAsciiDigits(currentKey) !== asciiKey) continue;
+    if (currentKey === filename || getLegacyWeeklyFilenames(mon, locale).includes(filename)) {
+      matches.push(currentKey);
     }
   }
   return matches;

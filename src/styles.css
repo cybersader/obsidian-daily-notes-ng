@@ -206,7 +206,6 @@
 
 .dnng-calendar-container .dnng-calendar-day.dnng-other-month {
   color: var(--text-faint);
-  opacity: 0.55;
 }
 
 .dnng-calendar-container .dnng-calendar-day.dnng-today {

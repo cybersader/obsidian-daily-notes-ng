@@ -144,15 +144,23 @@ class FileSuggest extends AbstractInputSuggest<TFile> {
  */
 export class DailyNotesNGSettingsTab extends PluginSettingTab {
   plugin: DailyNotesNGPlugin;
+  private journalPreviewRefreshers: Array<() => void> = [];
 
   constructor(app: App, plugin: DailyNotesNGPlugin) {
     super(app, plugin);
     this.plugin = plugin;
   }
 
+  private refreshJournalPreviews(): void {
+    for (const refresh of this.journalPreviewRefreshers) {
+      refresh();
+    }
+  }
+
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
+    this.journalPreviewRefreshers = [];
 
     this.renderJournalsSection(containerEl);
     this.renderFolderNotesSection(containerEl);
@@ -406,7 +414,9 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
 
     // ── File tree preview ────────────────────────
     const previewEl = content.createDiv('dnng-journal-card-preview');
-    this.updateFileTreePreview(previewEl, journal);
+    const refreshPreview = () => this.updateFileTreePreview(previewEl, journal);
+    refreshPreview();
+    this.journalPreviewRefreshers.push(refreshPreview);
 
     // ── Remove button ────────────────────────────
     const removeRow = content.createDiv('dnng-journal-card-remove');
@@ -557,6 +567,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
         toggle.setValue(this.plugin.settings.folderNotes.enabled).onChange(async (value) => {
           this.plugin.settings.folderNotes.enabled = value;
           await this.plugin.saveSettings();
+          this.refreshJournalPreviews();
         })
       );
 
@@ -569,6 +580,7 @@ export class DailyNotesNGSettingsTab extends PluginSettingTab {
         toggle.setValue(this.plugin.settings.folderNotes.autoGenerateBaseMoc).onChange(async (value) => {
           this.plugin.settings.folderNotes.autoGenerateBaseMoc = value;
           await this.plugin.saveSettings();
+          this.refreshJournalPreviews();
         })
       );
   }

@@ -1,7 +1,7 @@
 {
 	"id": "daily-notes-ng",
 	"name": "Daily Notes NG",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"minAppVersion": "1.4.0",
 	"description": "Next-generation daily notes: daily, weekly, monthly, quarterly and yearly notes with named journals, a calendar sidebar, templates and natural language dates.",
 	"author": "cybersader",

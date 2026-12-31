@@ -82,6 +82,8 @@ Daily Notes NG is not yet listed in Obsidian's Community Plugins directory (that
 3. Open the calendar sidebar by running **Daily Notes NG: Open calendar** from the Command Palette, or turn on **Open on startup** under **Settings > Daily Notes NG > Calendar**.
 4. Customize or add journals in **Settings > Daily Notes NG > Journals**.
 
+If you sync a vault between devices, let the device finish syncing before you open today's note. Otherwise a new blank note can [replace what you wrote on another device](https://cybersader.github.io/obsidian-daily-notes-ng/features/periodic-notes/#using-the-same-vault-on-two-devices).
+
 To set up a multi-user vault:
 
 1. Open **Settings > Daily Notes NG > Identity** and turn on **Enable multi-user identity**.
